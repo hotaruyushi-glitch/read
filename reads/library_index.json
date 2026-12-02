@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796184035044,
+  "updatedAt": 1796184098662,
   "sortMode": "custom",
   "order": [
     "kaki_hoshuu",
@@ -97,7 +97,12 @@
     "images_1795887332045",
     "images_1795887619408"
   ],
-  "playlists": [],
+  "playlists": [
+    {
+      "id": "pl_1796184077718_azvc",
+      "name": "dozamura"
+    }
+  ],
   "reads": [
     {
       "id": "kaki_hoshuu",
@@ -1937,7 +1942,9 @@
       "path": "reads/megami_sugiru_mama_ga_tonari_no_oyaji_ni_tanetsuke_press_sareteita_ken_mama_was_too_divine_so_our_neighbor_did_the_mating_press_on_her",
       "createdAt": 1795198553463,
       "updatedAt": 1795198553463,
-      "playlists": [],
+      "playlists": [
+        "pl_1796184077718_azvc"
+      ],
       "isGitHub": true,
       "hasMissingPages": false,
       "pageCount": 85,
@@ -2545,7 +2552,9 @@
       "path": "reads/boku_no_bimama_o_tomodachi_ga_dakitai_toiu_no_de_mechakucha_sex_sasete_mita",
       "createdAt": 1795198909228,
       "updatedAt": 1795198909228,
-      "playlists": [],
+      "playlists": [
+        "pl_1796184077718_azvc"
+      ],
       "isGitHub": true,
       "hasMissingPages": false,
       "pageCount": 21,
@@ -2705,7 +2714,9 @@
       "path": "reads/kokujin_vs_shougakusei_vol_3_black_guy_vs_middle_schooler_vol_3_1_",
       "createdAt": 1795197180315,
       "updatedAt": 1795197180315,
-      "playlists": [],
+      "playlists": [
+        "pl_1796184077718_azvc"
+      ],
       "isGitHub": true,
       "hasMissingPages": false,
       "pageCount": 94,
@@ -3376,7 +3387,9 @@
       "path": "reads/samejima_shachou_wa_keisanpu_ga_osuki",
       "createdAt": 1795691024034,
       "updatedAt": 1795691024034,
-      "playlists": [],
+      "playlists": [
+        "pl_1796184077718_azvc"
+      ],
       "isGitHub": true,
       "hasMissingPages": false,
       "pageCount": 22,
@@ -3543,7 +3556,9 @@
       "path": "reads/stealing_the_energetic_mom_tanned_version",
       "createdAt": 1795195268080,
       "updatedAt": 1795195268080,
-      "playlists": [],
+      "playlists": [
+        "pl_1796184077718_azvc"
+      ],
       "isGitHub": true,
       "hasMissingPages": false,
       "pageCount": 104,
@@ -4284,7 +4299,9 @@
       "path": "reads/dozamura_the_housewife_yukis_corruption_-_the_housewife_yukis_corruption",
       "createdAt": 1795195552421,
       "updatedAt": 1795195552421,
-      "playlists": [],
+      "playlists": [
+        "pl_1796184077718_azvc"
+      ],
       "isGitHub": true,
       "hasMissingPages": false,
       "pageCount": 98,
@@ -4983,7 +5000,9 @@
       "path": "reads/otonari_ntr",
       "createdAt": 1795691024034,
       "updatedAt": 1795258256011,
-      "playlists": [],
+      "playlists": [
+        "pl_1796184077718_azvc"
+      ],
       "isGitHub": true,
       "hasMissingPages": false,
       "pageCount": 146,
