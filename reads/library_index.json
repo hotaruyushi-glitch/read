@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796404529771,
+  "updatedAt": 1796404841906,
   "sortMode": "custom",
   "order": [
     "kaki_hoshuu",
@@ -104,7 +104,9 @@
     "udo_sachie_mo_nankai_mo_rape_suru_to_kimochi_yoku_narun_da_udo_no_matter_how_many_times_i_fuck_you_sachie_it_feels_amazing_",
     "bin_bin_biyori",
     "hotarun_hajimete_no_osake",
-    "sagurare_otome"
+    "sagurare_otome",
+    "jian_biyori",
+    "jian_biyori_2"
   ],
   "playlists": [
     {
@@ -49894,6 +49896,368 @@
           "index": 35,
           "filename": "final.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/sagurare_otome/final.jpg",
+          "size": 59741,
+          "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
+        }
+      ]
+    },
+    {
+      "id": "jian_biyori",
+      "title": "Jian Biyori",
+      "path": "reads/jian_biyori",
+      "createdAt": 1796404562996,
+      "updatedAt": 1796404572279,
+      "playlists": [],
+      "isGitHub": true,
+      "hasMissingPages": false,
+      "pageCount": 23,
+      "pages": [
+        {
+          "index": 1,
+          "filename": "1.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/1.jpg",
+          "size": 297809,
+          "sha": "829f17e28d7bc8b8655340317a6157efce1668d4"
+        },
+        {
+          "index": 2,
+          "filename": "2.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/2.jpg",
+          "size": 575857,
+          "sha": "5e2306715cc2a9a6cd130e4aa73ca506fc99e3f1"
+        },
+        {
+          "index": 3,
+          "filename": "3.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/3.jpg",
+          "size": 619562,
+          "sha": "c00a1394b5ddb87605e29ac11fcc2dbabc014079"
+        },
+        {
+          "index": 4,
+          "filename": "4.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/4.jpg",
+          "size": 657578,
+          "sha": "5346f087c877e816e77653965d963710a0f6cd45"
+        },
+        {
+          "index": 5,
+          "filename": "5.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/5.jpg",
+          "size": 596498,
+          "sha": "f2322482830dab2747bd1d704be0ec40368547e6"
+        },
+        {
+          "index": 6,
+          "filename": "6.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/6.jpg",
+          "size": 501482,
+          "sha": "af6bf1efc3789e7d24cc1004265751d90216a7ea"
+        },
+        {
+          "index": 7,
+          "filename": "7.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/7.jpg",
+          "size": 509774,
+          "sha": "7906ea2fddf4628be46c5995058f8e64e334dcc0"
+        },
+        {
+          "index": 8,
+          "filename": "8.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/8.jpg",
+          "size": 445365,
+          "sha": "cc92b8da0d744e5cb1d670054917b9d3eb6e686e"
+        },
+        {
+          "index": 9,
+          "filename": "9.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/9.jpg",
+          "size": 465875,
+          "sha": "35d2d4a889c1721d1d7e5d24b0e5c6f0b08ab49d"
+        },
+        {
+          "index": 10,
+          "filename": "10.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/10.jpg",
+          "size": 573464,
+          "sha": "1956d7c545b4b1e6e18330049723a88a90478175"
+        },
+        {
+          "index": 11,
+          "filename": "11.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/11.jpg",
+          "size": 617149,
+          "sha": "9edd7fa51c7fe047afc3391bc3bcd4bcf8638dbf"
+        },
+        {
+          "index": 12,
+          "filename": "12.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/12.jpg",
+          "size": 527247,
+          "sha": "f3cd4fc2550061f450cc11430f7eb6ad2e451bb1"
+        },
+        {
+          "index": 13,
+          "filename": "13.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/13.jpg",
+          "size": 607674,
+          "sha": "f2f4b8da90ed2fa17fb12b93b2ffd94641adefe0"
+        },
+        {
+          "index": 14,
+          "filename": "14.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/14.jpg",
+          "size": 568791,
+          "sha": "0a52b9a13347f5ec48530233c2277233a357bf67"
+        },
+        {
+          "index": 15,
+          "filename": "15.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/15.jpg",
+          "size": 562815,
+          "sha": "b2b0b799dc608c039cd6b8137c54356bd8318fac"
+        },
+        {
+          "index": 16,
+          "filename": "16.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/16.jpg",
+          "size": 619629,
+          "sha": "485acdf697908596a19a397b2548fd6e37c4146c"
+        },
+        {
+          "index": 17,
+          "filename": "17.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/17.jpg",
+          "size": 573613,
+          "sha": "310066011eb1c2b1848a1c3178656707d4920bcc"
+        },
+        {
+          "index": 18,
+          "filename": "18.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/18.jpg",
+          "size": 515628,
+          "sha": "98eaa141e53adb8dde2072d0665fe03628094c1e"
+        },
+        {
+          "index": 19,
+          "filename": "19.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/19.jpg",
+          "size": 285362,
+          "sha": "c3ad60d01635ea4871edc0b41fe532ac7845aa69"
+        },
+        {
+          "index": 20,
+          "filename": "20.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/20.jpg",
+          "size": 474525,
+          "sha": "8b2015e22c32849280cd999a61445b9490d0a8a5"
+        },
+        {
+          "index": 21,
+          "filename": "21.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/21.jpg",
+          "size": 235683,
+          "sha": "452eefc7f42a40610def3e8e9f637570d4ecd47e"
+        },
+        {
+          "index": 22,
+          "filename": "22.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/22.jpg",
+          "size": 402889,
+          "sha": "0d23f04ad0283a5440f9eeaf159bbc8d3ec49e1f"
+        },
+        {
+          "index": 23,
+          "filename": "final.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori/final.jpg",
+          "size": 59741,
+          "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
+        }
+      ]
+    },
+    {
+      "id": "jian_biyori_2",
+      "title": "Jian Biyori 2",
+      "path": "reads/jian_biyori_2",
+      "createdAt": 1796404829771,
+      "updatedAt": 1796404840552,
+      "playlists": [],
+      "isGitHub": true,
+      "hasMissingPages": false,
+      "pageCount": 25,
+      "pages": [
+        {
+          "index": 1,
+          "filename": "1.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/1.jpg",
+          "size": 360185,
+          "sha": "c0973ee623af5f42101d5911f8a6d38de3916382"
+        },
+        {
+          "index": 2,
+          "filename": "2.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/2.jpg",
+          "size": 323005,
+          "sha": "a87f88adc5a9fa0ddf20599abc8522fb9eaf5438"
+        },
+        {
+          "index": 3,
+          "filename": "3.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/3.jpg",
+          "size": 472982,
+          "sha": "e7ea21cd13861487a65e9d1a3cf369a686a3af44"
+        },
+        {
+          "index": 4,
+          "filename": "4.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/4.jpg",
+          "size": 449772,
+          "sha": "97c1606c092590ef0e126464d63a39e54b227bd9"
+        },
+        {
+          "index": 5,
+          "filename": "5.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/5.jpg",
+          "size": 431753,
+          "sha": "e4c6e3e3f6085d5f88083d6e19034fb325dc31d7"
+        },
+        {
+          "index": 6,
+          "filename": "6.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/6.jpg",
+          "size": 457449,
+          "sha": "9bd0eb1818cb9b12fb1ca3474a72fd62688cd924"
+        },
+        {
+          "index": 7,
+          "filename": "7.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/7.jpg",
+          "size": 431755,
+          "sha": "4ae68508082fb9c1bda826723e9b43b449b5a5ad"
+        },
+        {
+          "index": 8,
+          "filename": "8.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/8.jpg",
+          "size": 419327,
+          "sha": "88dee30d1aaf0ac1d10fed85498bb6d38a5b1c83"
+        },
+        {
+          "index": 9,
+          "filename": "9.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/9.jpg",
+          "size": 459696,
+          "sha": "9a60966dda893c2585d9f065064c1fac19931143"
+        },
+        {
+          "index": 10,
+          "filename": "10.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/10.jpg",
+          "size": 425094,
+          "sha": "c825264fa7cf1c511368d7e3998db2f507b126f9"
+        },
+        {
+          "index": 11,
+          "filename": "11.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/11.jpg",
+          "size": 416694,
+          "sha": "b18f3b9a0f30854dcfa99fc94a60d2fedaed2c06"
+        },
+        {
+          "index": 12,
+          "filename": "12.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/12.jpg",
+          "size": 435017,
+          "sha": "a3b7c4b1d178d817e19dcd30c8691116d752e81d"
+        },
+        {
+          "index": 13,
+          "filename": "13.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/13.jpg",
+          "size": 815456,
+          "sha": "8bf71cff23e3ef15f26b44184a7911b1a0299885"
+        },
+        {
+          "index": 14,
+          "filename": "14.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/14.jpg",
+          "size": 802087,
+          "sha": "2a55cbef8c15ecb416ce805d6d9668422ce7551a"
+        },
+        {
+          "index": 15,
+          "filename": "15.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/15.jpg",
+          "size": 828884,
+          "sha": "ddef3d2995581036e07fb380033febc9ee9ed80d"
+        },
+        {
+          "index": 16,
+          "filename": "16.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/16.jpg",
+          "size": 444877,
+          "sha": "29b346a2f3201fd1ccc831003ef9f72fb7bc4113"
+        },
+        {
+          "index": 17,
+          "filename": "17.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/17.jpg",
+          "size": 442555,
+          "sha": "2f1c198c8053b4952bde786d2de34ace0ae9ffd2"
+        },
+        {
+          "index": 18,
+          "filename": "18.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/18.jpg",
+          "size": 435576,
+          "sha": "7129316a7b0dd1feda7ccc9a388f9fbb990fcdb5"
+        },
+        {
+          "index": 19,
+          "filename": "19.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/19.jpg",
+          "size": 848029,
+          "sha": "e3d78f9aa2458e35476f9f79ae13435c6d62ac61"
+        },
+        {
+          "index": 20,
+          "filename": "20.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/20.jpg",
+          "size": 481609,
+          "sha": "3faf0689e3747cba6f3fcacfc313fc7aedaba30a"
+        },
+        {
+          "index": 21,
+          "filename": "21.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/21.jpg",
+          "size": 752192,
+          "sha": "fbf13822d38be9a3fa44049be8da0de947ece605"
+        },
+        {
+          "index": 22,
+          "filename": "22.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/22.jpg",
+          "size": 662337,
+          "sha": "e9104cacce08700fed8f37845c9caaa1479f6d0f"
+        },
+        {
+          "index": 23,
+          "filename": "23.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/23.jpg",
+          "size": 465964,
+          "sha": "a817438b755b689af68d778d227de62779b4583e"
+        },
+        {
+          "index": 24,
+          "filename": "24.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/24.jpg",
+          "size": 576022,
+          "sha": "5eaaf7f590567f5b9b5fbb10fe1caead64a9fbfe"
+        },
+        {
+          "index": 25,
+          "filename": "final.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/jian_biyori_2/final.jpg",
           "size": 59741,
           "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
         }
