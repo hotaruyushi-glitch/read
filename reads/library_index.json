@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796403916915,
+  "updatedAt": 1796404063813,
   "sortMode": "custom",
   "order": [
     "kaki_hoshuu",
@@ -102,7 +102,8 @@
     "cheat_item_kanrikyoku_no_oshigoto_ex_sanzan_yarareta_ato_dashi_douse_zenbu_wasureru_kara_higaisha_tsumamigui_shitemo_ii_yo_ne_working_at_the_cheat_item_administration_bureau_ex",
     "udo_-yume_mo_nankaimo_rape_suruto_kimochi_yoku_narun_da_-_if_i_rape_her_over_and_over_again_yume_will_start_to_feel_good_too_-_udo",
     "udo_sachie_mo_nankai_mo_rape_suru_to_kimochi_yoku_narun_da_udo_no_matter_how_many_times_i_fuck_you_sachie_it_feels_amazing_",
-    "bin_bin_biyori"
+    "bin_bin_biyori",
+    "hotarun_hajimete_no_osake"
   ],
   "playlists": [
     {
@@ -49481,6 +49482,159 @@
           "index": 31,
           "filename": "final.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/bin_bin_biyori/final.jpg",
+          "size": 59741,
+          "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
+        }
+      ]
+    },
+    {
+      "id": "hotarun_hajimete_no_osake",
+      "title": "Hotarun Hajimete no Osake",
+      "path": "reads/hotarun_hajimete_no_osake",
+      "createdAt": 1796404053345,
+      "updatedAt": 1796404062626,
+      "playlists": [],
+      "isGitHub": true,
+      "hasMissingPages": false,
+      "pageCount": 20,
+      "pages": [
+        {
+          "index": 1,
+          "filename": "1.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/1.jpg",
+          "size": 341255,
+          "sha": "125665f896fe9ef30d94569d60efe3796f19cbd6"
+        },
+        {
+          "index": 2,
+          "filename": "2.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/2.jpg",
+          "size": 232743,
+          "sha": "07293fba501da9b57f11a2ff56bb6b21fafe0b37"
+        },
+        {
+          "index": 3,
+          "filename": "3.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/3.jpg",
+          "size": 730549,
+          "sha": "d2767195c92ca8473795cfecfcbb9c8eb5cd0d8f"
+        },
+        {
+          "index": 4,
+          "filename": "4.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/4.jpg",
+          "size": 725945,
+          "sha": "fee22c15bbc4723fc2fa05dc38c198f036cf15ff"
+        },
+        {
+          "index": 5,
+          "filename": "5.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/5.jpg",
+          "size": 956029,
+          "sha": "c467b327ce000dd314fbbdfa120f79f579d02671"
+        },
+        {
+          "index": 6,
+          "filename": "6.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/6.jpg",
+          "size": 858921,
+          "sha": "e3701f5c5c41b419803f8cd41655f73f8946e0e6"
+        },
+        {
+          "index": 7,
+          "filename": "7.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/7.jpg",
+          "size": 816096,
+          "sha": "a6383dfc89931a77dd5ff8cc0748ca921b46c1ef"
+        },
+        {
+          "index": 8,
+          "filename": "8.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/8.jpg",
+          "size": 830594,
+          "sha": "55659d61e1df0d482408a434b09fc27a82a22ecf"
+        },
+        {
+          "index": 9,
+          "filename": "9.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/9.jpg",
+          "size": 794407,
+          "sha": "b973b67c21f5dd17a140df627776d28d8aaf7a0d"
+        },
+        {
+          "index": 10,
+          "filename": "10.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/10.jpg",
+          "size": 750214,
+          "sha": "b5bb311ab6ec26c872313cfb3a907ed37004f3d0"
+        },
+        {
+          "index": 11,
+          "filename": "11.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/11.jpg",
+          "size": 903929,
+          "sha": "6745769ff3c8e10798c704d5649e79c067bd99c8"
+        },
+        {
+          "index": 12,
+          "filename": "12.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/12.jpg",
+          "size": 836466,
+          "sha": "9d4872c7aeaea5ff3a0fae3cb0453bd1f307b5d8"
+        },
+        {
+          "index": 13,
+          "filename": "13.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/13.jpg",
+          "size": 765317,
+          "sha": "9bbd5f4eb840e9fb5578955a4e2106ec2863cafe"
+        },
+        {
+          "index": 14,
+          "filename": "14.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/14.jpg",
+          "size": 952165,
+          "sha": "c71f474cec70379da14dfa1b27f63f8548dc107a"
+        },
+        {
+          "index": 15,
+          "filename": "15.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/15.jpg",
+          "size": 860697,
+          "sha": "3f1b939fa3552ea275dc0e031c599d0d832d44aa"
+        },
+        {
+          "index": 16,
+          "filename": "16.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/16.jpg",
+          "size": 832255,
+          "sha": "fa2f49bb505995c2bbe393a5440ecf4139819752"
+        },
+        {
+          "index": 17,
+          "filename": "17.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/17.jpg",
+          "size": 928638,
+          "sha": "fc04a151f9341b815ec3a400823862176d2e0408"
+        },
+        {
+          "index": 18,
+          "filename": "18.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/18.jpg",
+          "size": 9920,
+          "sha": "829d56287351bb2ca0c65771446da818d326fee3"
+        },
+        {
+          "index": 19,
+          "filename": "19.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/19.jpg",
+          "size": 63209,
+          "sha": "dd5526f8d2673ba327732c9f1bcae53461106aa3"
+        },
+        {
+          "index": 20,
+          "filename": "final.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/hotarun_hajimete_no_osake/final.jpg",
           "size": 59741,
           "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
         }
