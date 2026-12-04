@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796410605823,
+  "updatedAt": 1796410798432,
   "sortMode": "custom",
   "order": [
     "kaki_hoshuu",
@@ -52488,10 +52488,10 @@
       "title": "Karamitsuku Shisen",
       "path": "reads/karamitsuku_shisen",
       "createdAt": 1796410365275,
-      "updatedAt": 1796410604441,
+      "updatedAt": 1796410797781,
       "playlists": [],
       "isGitHub": true,
-      "hasMissingPages": true,
+      "hasMissingPages": false,
       "pageCount": 195,
       "pages": [
         {
@@ -53689,168 +53689,168 @@
           "filename": "171.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/171.jpg",
           "size": 383160,
-          "sha": null
+          "sha": "14b3ac717c81e96970137a66221e6953733400d5"
         },
         {
           "index": 172,
           "filename": "172.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/172.jpg",
           "size": 411685,
-          "sha": null
+          "sha": "1a581d50d72b55c6f26b4b6cfdafb10219229957"
         },
         {
           "index": 173,
           "filename": "173.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/173.jpg",
           "size": 436901,
-          "sha": null
+          "sha": "cd74ccc94ac3c096cb60c6e41793e274b5ecd0ff"
         },
         {
           "index": 174,
           "filename": "174.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/174.jpg",
           "size": 420969,
-          "sha": null
+          "sha": "4620ab688aed9e6c773f7c1f13c8e2881c1b56d5"
         },
         {
           "index": 175,
           "filename": "175.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/175.jpg",
           "size": 506662,
-          "sha": null
+          "sha": "79de1a772c36fcd3a4e365f9560d01dbe068ddc6"
         },
         {
           "index": 176,
           "filename": "176.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/176.jpg",
           "size": 458933,
-          "sha": null
+          "sha": "aea1d2d8bf1f119645e538607a1e6b03ed03796d"
         },
         {
           "index": 177,
           "filename": "177.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/177.jpg",
           "size": 403696,
-          "sha": null
+          "sha": "9725ffd6d2206f4e7152a149ad52bea66a86090d"
         },
         {
           "index": 178,
           "filename": "178.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/178.jpg",
           "size": 484446,
-          "sha": null
+          "sha": "9f5b68f158bfc848bb934ec40df64fb97c22480d"
         },
         {
           "index": 179,
           "filename": "179.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/179.jpg",
           "size": 409211,
-          "sha": null
+          "sha": "f7c0d6ee75a7f3faf4e1aa42944dd83348305bd3"
         },
         {
           "index": 180,
           "filename": "180.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/180.jpg",
           "size": 475444,
-          "sha": null
+          "sha": "fb3c1e73e3303742b67f9a0eba529652c9d1b56a"
         },
         {
           "index": 181,
           "filename": "181.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/181.jpg",
           "size": 438108,
-          "sha": null
+          "sha": "fe63d55e7c7e38928bdf364b41aa85badff45d04"
         },
         {
           "index": 182,
           "filename": "182.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/182.jpg",
           "size": 514174,
-          "sha": null
+          "sha": "f3dfa45d51bdbe9a94136f5c0f91553f528a5df1"
         },
         {
           "index": 183,
           "filename": "183.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/183.jpg",
           "size": 518675,
-          "sha": null
+          "sha": "cb8b12eed7887f88105f5ffff0c63e55616e5bfc"
         },
         {
           "index": 184,
           "filename": "184.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/184.jpg",
           "size": 431780,
-          "sha": null
+          "sha": "47b2cfc0f02929889be8e71ca56418650d2e62c2"
         },
         {
           "index": 185,
           "filename": "185.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/185.jpg",
           "size": 517994,
-          "sha": null
+          "sha": "62d8386da06a09d20a51c855a441ae3da57817ff"
         },
         {
           "index": 186,
           "filename": "186.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/186.jpg",
           "size": 441601,
-          "sha": null
+          "sha": "4d7752486c6cbaaabe0dafcdef32151e393b6dfd"
         },
         {
           "index": 187,
           "filename": "187.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/187.jpg",
           "size": 535211,
-          "sha": null
+          "sha": "bcc652f44fc529295d1cb60d72a2711140ff81a2"
         },
         {
           "index": 188,
           "filename": "188.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/188.jpg",
           "size": 466053,
-          "sha": null
+          "sha": "6a0c2409ae5d1d6c875c1c1b078a0438981018ae"
         },
         {
           "index": 189,
           "filename": "189.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/189.jpg",
           "size": 431822,
-          "sha": null
+          "sha": "55e65f32272a7fd76704f559179f1fef5c48619d"
         },
         {
           "index": 190,
           "filename": "190.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/190.jpg",
           "size": 498867,
-          "sha": null
+          "sha": "a43534857baabcad46cff278718c5eccf2bc07f2"
         },
         {
           "index": 191,
           "filename": "191.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/191.jpg",
           "size": 330329,
-          "sha": null
+          "sha": "f77fc30c90346afdbceeb046307d75640148303e"
         },
         {
           "index": 192,
           "filename": "192.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/192.jpg",
           "size": 214613,
-          "sha": null
+          "sha": "6e43bb2928fc7d41df02822deb7aec191310f4e2"
         },
         {
           "index": 193,
           "filename": "193.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/193.jpg",
           "size": 220291,
-          "sha": null
+          "sha": "e882603f2e23f6a1309f6a9d20770ab35ea23de3"
         },
         {
           "index": 194,
           "filename": "194.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/karamitsuku_shisen/194.jpg",
           "size": 405376,
-          "sha": null
+          "sha": "4cd876cb783b9786647745710507449c68d835ed"
         },
         {
           "index": 195,
