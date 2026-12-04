@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796195491068,
+  "updatedAt": 1796400249060,
   "sortMode": "custom",
   "order": [
     "kaki_hoshuu",
@@ -95,7 +95,8 @@
     "images_1795886146058",
     "images_1795886424785",
     "images_1795887332045",
-    "images_1795887619408"
+    "images_1795887619408",
+    "kyonyuu_na_gibo_nyuuyoku_chuu"
   ],
   "playlists": [
     {
@@ -45869,6 +45870,544 @@
           "index": 51,
           "filename": "final.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/images_1795887619408/final.jpg",
+          "size": 59741,
+          "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
+        }
+      ]
+    },
+    {
+      "id": "kyonyuu_na_gibo_nyuuyoku_chuu",
+      "title": "Kyonyuu na Gibo_ Nyuuyoku Chuu",
+      "path": "reads/kyonyuu_na_gibo_nyuuyoku_chuu",
+      "createdAt": 1796400224292,
+      "updatedAt": 1796400247958,
+      "playlists": [],
+      "isGitHub": true,
+      "hasMissingPages": false,
+      "pageCount": 75,
+      "pages": [
+        {
+          "index": 1,
+          "filename": "1.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/1.webp",
+          "size": 199370,
+          "sha": "6383ff293bb0a13e7e0597a6cd3a612733442a5b"
+        },
+        {
+          "index": 2,
+          "filename": "2.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/2.webp",
+          "size": 238908,
+          "sha": "76544f3d6b6fae0bcfe61182469ef28e829dd16f"
+        },
+        {
+          "index": 3,
+          "filename": "3.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/3.webp",
+          "size": 164014,
+          "sha": "1e54527e8e22170066a034510ad55e7129123907"
+        },
+        {
+          "index": 4,
+          "filename": "4.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/4.webp",
+          "size": 225104,
+          "sha": "7cd158b075b013aaedaccda349408638fee09a4b"
+        },
+        {
+          "index": 5,
+          "filename": "5.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/5.webp",
+          "size": 212348,
+          "sha": "6c873f713d0665e348302f888942fdd4cf7e72a8"
+        },
+        {
+          "index": 6,
+          "filename": "6.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/6.webp",
+          "size": 179296,
+          "sha": "4d696d32274d9259db6ee0f4a96f2b3734c4c5df"
+        },
+        {
+          "index": 7,
+          "filename": "7.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/7.webp",
+          "size": 152458,
+          "sha": "274c9871a1f5c62c94b412f5efd8e3a41fe79221"
+        },
+        {
+          "index": 8,
+          "filename": "8.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/8.webp",
+          "size": 241236,
+          "sha": "32375b9b537ae74a9861d4d7567618111bdc38c4"
+        },
+        {
+          "index": 9,
+          "filename": "9.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/9.webp",
+          "size": 192618,
+          "sha": "b5b4ca8554207615801cf8d91a8768a0232fe555"
+        },
+        {
+          "index": 10,
+          "filename": "10.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/10.webp",
+          "size": 243252,
+          "sha": "cc34e1465a5209bdba84f202692fda5366752316"
+        },
+        {
+          "index": 11,
+          "filename": "11.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/11.webp",
+          "size": 239176,
+          "sha": "ec5570aced336048a2a9c94e12548a6df885213d"
+        },
+        {
+          "index": 12,
+          "filename": "12.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/12.webp",
+          "size": 285230,
+          "sha": "51dc077a51fc933df169ac4dc9f2c91773bba33e"
+        },
+        {
+          "index": 13,
+          "filename": "13.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/13.webp",
+          "size": 200822,
+          "sha": "0174c101e96b7e5767d7afc36e2ff4c3c8eef008"
+        },
+        {
+          "index": 14,
+          "filename": "14.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/14.webp",
+          "size": 266178,
+          "sha": "7f76c1e615a68526fc0e83c45f13d86a2570fdf8"
+        },
+        {
+          "index": 15,
+          "filename": "15.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/15.webp",
+          "size": 260158,
+          "sha": "88eea51ea7b3c585fd1288552d9dc2127898697f"
+        },
+        {
+          "index": 16,
+          "filename": "16.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/16.webp",
+          "size": 238996,
+          "sha": "0ad2e5374c68783bca114f91c941aac9a1e7e5a8"
+        },
+        {
+          "index": 17,
+          "filename": "17.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/17.webp",
+          "size": 263382,
+          "sha": "a4b02139e5eb3d2158b9d9dc850cc5a31209dfe3"
+        },
+        {
+          "index": 18,
+          "filename": "18.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/18.webp",
+          "size": 274666,
+          "sha": "bb641ae832073d51190819d616f8973bd68dad38"
+        },
+        {
+          "index": 19,
+          "filename": "19.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/19.webp",
+          "size": 264548,
+          "sha": "853d1c25c2bf57536f3ee64431901c2edb570168"
+        },
+        {
+          "index": 20,
+          "filename": "20.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/20.webp",
+          "size": 269068,
+          "sha": "34bb8a49706ee0a34bf291c0c430c98da7cac2e9"
+        },
+        {
+          "index": 21,
+          "filename": "21.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/21.webp",
+          "size": 254128,
+          "sha": "4a7d15355bf230a7db4b84ad2ff48423595d1857"
+        },
+        {
+          "index": 22,
+          "filename": "22.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/22.webp",
+          "size": 234598,
+          "sha": "13a7dc12afc12e7357dad9ccd5c32c321b32ea75"
+        },
+        {
+          "index": 23,
+          "filename": "23.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/23.webp",
+          "size": 288600,
+          "sha": "ffc6510a000eda050b74482a452c4a4767d6897c"
+        },
+        {
+          "index": 24,
+          "filename": "24.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/24.webp",
+          "size": 287094,
+          "sha": "3e6374d6aaa5d77985a77da20b24a346f975883f"
+        },
+        {
+          "index": 25,
+          "filename": "25.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/25.webp",
+          "size": 260242,
+          "sha": "d78136eac4fe2488018d4e1e8137746acc07f3ce"
+        },
+        {
+          "index": 26,
+          "filename": "26.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/26.webp",
+          "size": 329344,
+          "sha": "5c54fc79ca9c3b73e12e0104c248e70a017ec043"
+        },
+        {
+          "index": 27,
+          "filename": "27.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/27.webp",
+          "size": 330648,
+          "sha": "2a17ddce2a1d3df2a939e473ca0f88f7eed262f1"
+        },
+        {
+          "index": 28,
+          "filename": "28.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/28.webp",
+          "size": 189794,
+          "sha": "c95fc7fe6d33da7c67266df951d7fd30efd6c720"
+        },
+        {
+          "index": 29,
+          "filename": "29.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/29.webp",
+          "size": 187708,
+          "sha": "f009a876c8c815a281687a2bce04f5647698bd69"
+        },
+        {
+          "index": 30,
+          "filename": "30.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/30.webp",
+          "size": 160224,
+          "sha": "bed9ab2fcf1967f5662cba457b77f884a3af960c"
+        },
+        {
+          "index": 31,
+          "filename": "31.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/31.webp",
+          "size": 252562,
+          "sha": "0e3a396095bc7353f5fce851b86bc15661e79a5b"
+        },
+        {
+          "index": 32,
+          "filename": "32.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/32.webp",
+          "size": 204180,
+          "sha": "0d552abc4d254b94af229a6ecd537af35bef8f46"
+        },
+        {
+          "index": 33,
+          "filename": "33.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/33.webp",
+          "size": 231588,
+          "sha": "d009f21920b966e2ad7bd82a7870832fd2e6aac9"
+        },
+        {
+          "index": 34,
+          "filename": "34.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/34.webp",
+          "size": 332654,
+          "sha": "df1494c1da70e32f9c848218250957737bd19cfb"
+        },
+        {
+          "index": 35,
+          "filename": "35.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/35.webp",
+          "size": 256770,
+          "sha": "022b5958494ec4bbce1b8c186dd7953b1aad09fa"
+        },
+        {
+          "index": 36,
+          "filename": "36.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/36.webp",
+          "size": 358824,
+          "sha": "242df3e2e1ce17ca2f5905d06c8e316289f37067"
+        },
+        {
+          "index": 37,
+          "filename": "37.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/37.webp",
+          "size": 386246,
+          "sha": "42fac17cc77c783c2c14b339c9f8b3d5e9ca7dd9"
+        },
+        {
+          "index": 38,
+          "filename": "38.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/38.webp",
+          "size": 207822,
+          "sha": "918851c73b5b02650e68cbc6d0248c2e5735d2dd"
+        },
+        {
+          "index": 39,
+          "filename": "39.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/39.webp",
+          "size": 317304,
+          "sha": "59540e054ea898ceac8586524adebb1acbde8c88"
+        },
+        {
+          "index": 40,
+          "filename": "40.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/40.webp",
+          "size": 277968,
+          "sha": "e9952b77abcb1a850e7c68266af318f0b4c60556"
+        },
+        {
+          "index": 41,
+          "filename": "41.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/41.webp",
+          "size": 291776,
+          "sha": "393953314b4c44a7c1cc29a27fde240419b9793a"
+        },
+        {
+          "index": 42,
+          "filename": "42.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/42.webp",
+          "size": 264212,
+          "sha": "c5313dfde8204acb8490be616e9aea5ee2915023"
+        },
+        {
+          "index": 43,
+          "filename": "43.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/43.webp",
+          "size": 264086,
+          "sha": "886597f8912d6f1d842927457aaea7e3bae7b69e"
+        },
+        {
+          "index": 44,
+          "filename": "44.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/44.webp",
+          "size": 381132,
+          "sha": "46fcf41b5b0ac10d9352f02cf727bd6a8c863aa8"
+        },
+        {
+          "index": 45,
+          "filename": "45.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/45.webp",
+          "size": 240158,
+          "sha": "95a63f52b780c90c2788c7865037fed1cd835750"
+        },
+        {
+          "index": 46,
+          "filename": "46.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/46.webp",
+          "size": 305546,
+          "sha": "edcfa00ffe4ab89d4bfb51fef1cac37c9afd936d"
+        },
+        {
+          "index": 47,
+          "filename": "47.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/47.webp",
+          "size": 299742,
+          "sha": "0e3d8f728af789885e9afba98de8983d38a9bed7"
+        },
+        {
+          "index": 48,
+          "filename": "48.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/48.webp",
+          "size": 342014,
+          "sha": "fbb2c7a58dd07756979e3cb2c62864d30b3bcea0"
+        },
+        {
+          "index": 49,
+          "filename": "49.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/49.webp",
+          "size": 207174,
+          "sha": "1bf31f3c97c8c5ab7e26da9b29be6e093ceba442"
+        },
+        {
+          "index": 50,
+          "filename": "50.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/50.webp",
+          "size": 246194,
+          "sha": "7b8752e8347dc148e53180bdd320d8d723e02e63"
+        },
+        {
+          "index": 51,
+          "filename": "51.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/51.webp",
+          "size": 152812,
+          "sha": "c64d0f944b643e202d1cde9000482d555b860e3d"
+        },
+        {
+          "index": 52,
+          "filename": "52.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/52.webp",
+          "size": 121812,
+          "sha": "744a606105e39e240b58df6eeca184e4bb7f8d34"
+        },
+        {
+          "index": 53,
+          "filename": "53.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/53.webp",
+          "size": 177646,
+          "sha": "2607d27eee875be25d0b5caef488b80b9aaec68d"
+        },
+        {
+          "index": 54,
+          "filename": "54.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/54.webp",
+          "size": 193376,
+          "sha": "0d05bd1054788ff25cf55963a27c416a9ebb809a"
+        },
+        {
+          "index": 55,
+          "filename": "55.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/55.webp",
+          "size": 168858,
+          "sha": "3d45ad5fdeff5a10ad9872ecd2ccf1df7f0372fc"
+        },
+        {
+          "index": 56,
+          "filename": "56.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/56.webp",
+          "size": 239924,
+          "sha": "ab441c58d8b02b1acb7de5a78e08efd666a55348"
+        },
+        {
+          "index": 57,
+          "filename": "57.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/57.webp",
+          "size": 194264,
+          "sha": "6013112d14d700df83a482fe90ea2be3706eada7"
+        },
+        {
+          "index": 58,
+          "filename": "58.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/58.webp",
+          "size": 202120,
+          "sha": "08b327b7c165df324bdee7bae54ab20a51964e04"
+        },
+        {
+          "index": 59,
+          "filename": "59.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/59.webp",
+          "size": 158374,
+          "sha": "526766370fd5e9f31681cbc4591d66fd00c31f7a"
+        },
+        {
+          "index": 60,
+          "filename": "60.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/60.webp",
+          "size": 216534,
+          "sha": "87c4c5f77bbe70cceb52c2a16b4051c5223ebb13"
+        },
+        {
+          "index": 61,
+          "filename": "61.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/61.webp",
+          "size": 229266,
+          "sha": "a659c823b4915a043f42862bdce6da10a7f57fda"
+        },
+        {
+          "index": 62,
+          "filename": "62.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/62.webp",
+          "size": 218660,
+          "sha": "4bbf869056c5a9ef9c7bc5627d044826162cfe57"
+        },
+        {
+          "index": 63,
+          "filename": "63.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/63.webp",
+          "size": 237056,
+          "sha": "d184c409c7ecc92aa7530b8e691396141e1051fa"
+        },
+        {
+          "index": 64,
+          "filename": "64.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/64.webp",
+          "size": 256498,
+          "sha": "992ec706c7328a24416a15ffe5a64a82c056fe31"
+        },
+        {
+          "index": 65,
+          "filename": "65.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/65.webp",
+          "size": 205914,
+          "sha": "8796cbedbeafe1327e52559a036f8b6b459b6f06"
+        },
+        {
+          "index": 66,
+          "filename": "66.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/66.webp",
+          "size": 205190,
+          "sha": "aed7fdee0fae92f10aebf43299fc8dfcb7eaecf2"
+        },
+        {
+          "index": 67,
+          "filename": "67.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/67.webp",
+          "size": 315578,
+          "sha": "9f5f3f2baaff9fb0f7d8e72e73e88fd62ec7ba4f"
+        },
+        {
+          "index": 68,
+          "filename": "68.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/68.webp",
+          "size": 253752,
+          "sha": "dbaec2efacf4b417c7cd3205cd15a370c4772b01"
+        },
+        {
+          "index": 69,
+          "filename": "69.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/69.webp",
+          "size": 127346,
+          "sha": "656c6c353fb77b32135edec1042170a8b03c8fa1"
+        },
+        {
+          "index": 70,
+          "filename": "70.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/70.webp",
+          "size": 196824,
+          "sha": "d3995d095f080cc27531a1ef9a18ffa13e87c60f"
+        },
+        {
+          "index": 71,
+          "filename": "71.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/71.webp",
+          "size": 131520,
+          "sha": "386d8f2cff2994782388a1d995bbcd20192d698b"
+        },
+        {
+          "index": 72,
+          "filename": "72.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/72.webp",
+          "size": 114818,
+          "sha": "f208a400f519ecf56cebed1dca62465619811cf8"
+        },
+        {
+          "index": 73,
+          "filename": "73.webp",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/73.webp",
+          "size": 106000,
+          "sha": "0a66536a4c471c0d3d5374b9f8cad3c1be3d72f7"
+        },
+        {
+          "index": 74,
+          "filename": "74.png",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/74.png",
+          "size": 11848,
+          "sha": "7183182e3304977aaa3485b95c4da765b524d120"
+        },
+        {
+          "index": 75,
+          "filename": "final.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kyonyuu_na_gibo_nyuuyoku_chuu/final.jpg",
           "size": 59741,
           "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
         }
