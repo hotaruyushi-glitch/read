@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796411816281,
+  "updatedAt": 1796411939464,
   "sortMode": "custom",
   "order": [
     "kaki_hoshuu",
@@ -115,7 +115,8 @@
     "kyousei_haramase_gouhouka_rape_ga_gouhouka_saretara_nippon_wa_dou_narimasu_ka_if_rape_were_legalized_ch_1",
     "kyousei_haramase_gouhouka_rape_ga_gouhouka_saretara_nippon_wa_dou_narimasu_ka_if_rape_were_legalized_ch_2",
     "kyousei_haramase_gouhouka_rape_ga_gouhouka_saretara_nippon_wa_dou_narimasu_ka-_ch_4",
-    "kanojo_ga_monsut_ni_natta_hi_the_day_she_became_a_monster"
+    "kanojo_ga_monsut_ni_natta_hi_the_day_she_became_a_monster",
+    "mori_no_naka_in_the_forest"
   ],
   "playlists": [
     {
@@ -53198,6 +53199,152 @@
           "index": 41,
           "filename": "final.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/kanojo_ga_monsut_ni_natta_hi_the_day_she_became_a_monster/final.jpg",
+          "size": 59741,
+          "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
+        }
+      ]
+    },
+    {
+      "id": "mori_no_naka_in_the_forest",
+      "title": "Mori no Naka _ In The Forest",
+      "path": "reads/mori_no_naka_in_the_forest",
+      "createdAt": 1796411926593,
+      "updatedAt": 1796411938033,
+      "playlists": [],
+      "isGitHub": true,
+      "hasMissingPages": false,
+      "pageCount": 19,
+      "pages": [
+        {
+          "index": 1,
+          "filename": "1.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/1.jpg",
+          "size": 836392,
+          "sha": "37142fce4e588db960460c5311266c354399824a"
+        },
+        {
+          "index": 2,
+          "filename": "2.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/2.jpg",
+          "size": 778909,
+          "sha": "e8f7874da856a40d321ee1b5a5baa870cc0a0a84"
+        },
+        {
+          "index": 3,
+          "filename": "3.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/3.jpg",
+          "size": 977050,
+          "sha": "0cf07bf29b18d06937e8b49338b069d9ed6e1293"
+        },
+        {
+          "index": 4,
+          "filename": "4.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/4.jpg",
+          "size": 833895,
+          "sha": "b63741352f89db2fa3ea964bee20efea3d3d8def"
+        },
+        {
+          "index": 5,
+          "filename": "5.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/5.jpg",
+          "size": 879695,
+          "sha": "7540ba1f47bab88ed912b2caf472d199b873d662"
+        },
+        {
+          "index": 6,
+          "filename": "6.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/6.jpg",
+          "size": 876732,
+          "sha": "2f95a1e62d8716f1e0f35477be7499b75898f271"
+        },
+        {
+          "index": 7,
+          "filename": "7.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/7.jpg",
+          "size": 848735,
+          "sha": "e4deaade3cfdffc4c0b1c9e9cce1b4bd8d038e0d"
+        },
+        {
+          "index": 8,
+          "filename": "8.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/8.jpg",
+          "size": 896397,
+          "sha": "120d40856b355762e6079bfe198d1851561661b8"
+        },
+        {
+          "index": 9,
+          "filename": "9.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/9.jpg",
+          "size": 922455,
+          "sha": "c88f7933ae7ed52ab0cd767192fb26a9bc068b2c"
+        },
+        {
+          "index": 10,
+          "filename": "10.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/10.jpg",
+          "size": 951041,
+          "sha": "33a43ec27553bc77a30ddd2f4ef596bfc3f7d2eb"
+        },
+        {
+          "index": 11,
+          "filename": "11.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/11.jpg",
+          "size": 998728,
+          "sha": "7dd92e061c443898fbcdd4cab185d56de07752fc"
+        },
+        {
+          "index": 12,
+          "filename": "12.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/12.jpg",
+          "size": 845881,
+          "sha": "20ef21b7746c9f878738f64f1d4e6f498ab99279"
+        },
+        {
+          "index": 13,
+          "filename": "13.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/13.jpg",
+          "size": 709562,
+          "sha": "8dfc51ba00411925025874ecab286f0e99c61d2b"
+        },
+        {
+          "index": 14,
+          "filename": "14.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/14.jpg",
+          "size": 875385,
+          "sha": "43c097f89376db26845f0560cf7e44cd17660316"
+        },
+        {
+          "index": 15,
+          "filename": "15.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/15.jpg",
+          "size": 904833,
+          "sha": "af02322e0dbfa269b0e5c0d31cc02b9114b5e121"
+        },
+        {
+          "index": 16,
+          "filename": "16.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/16.jpg",
+          "size": 775408,
+          "sha": "bdec9a3ad0cb7c8a3e42ecd020c164ffe6284a17"
+        },
+        {
+          "index": 17,
+          "filename": "17.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/17.jpg",
+          "size": 827087,
+          "sha": "603a9a033adc59fc35939c6c55a0349c54bbbe27"
+        },
+        {
+          "index": 18,
+          "filename": "18.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/18.jpg",
+          "size": 980433,
+          "sha": "6f4b99477387450e01a3a7eb830b6abc05daf078"
+        },
+        {
+          "index": 19,
+          "filename": "final.jpg",
+          "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/mori_no_naka_in_the_forest/final.jpg",
           "size": 59741,
           "sha": "4379e350a1ef630bc73f13d5aff6d604eaecc1da"
         }
