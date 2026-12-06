@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": 1796573998563,
+  "updatedAt": 1796574081650,
   "sortMode": "custom",
   "order": [
     "kaki_hoshuu",
@@ -61371,10 +61371,10 @@
       "title": "Koukan Jyoken Ch. 1-6",
       "path": "reads/koukan_jyoken_ch_1-6",
       "createdAt": 1796573879370,
-      "updatedAt": 1796573997410,
+      "updatedAt": 1796574081138,
       "playlists": [],
       "isGitHub": true,
-      "hasMissingPages": true,
+      "hasMissingPages": false,
       "pageCount": 146,
       "pages": [
         {
@@ -62313,84 +62313,84 @@
           "filename": "134.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/134.jpg",
           "size": 636102,
-          "sha": null
+          "sha": "2113d81d01c27914166eaf6f4b7541d72a97a1bf"
         },
         {
           "index": 135,
           "filename": "135.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/135.jpg",
           "size": 601941,
-          "sha": null
+          "sha": "bb7df7a0725f42154487c12dde048920aa3abf75"
         },
         {
           "index": 136,
           "filename": "136.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/136.jpg",
           "size": 537105,
-          "sha": null
+          "sha": "c93f0688ab9317d6a6058e002d51f2ccd6afc10e"
         },
         {
           "index": 137,
           "filename": "137.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/137.jpg",
           "size": 604052,
-          "sha": null
+          "sha": "020f2756af26dce1900f78c290b61dfb95a29cc5"
         },
         {
           "index": 138,
           "filename": "138.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/138.jpg",
           "size": 623937,
-          "sha": null
+          "sha": "b53fb869783113a527210c8e2c53bdba3e62eec8"
         },
         {
           "index": 139,
           "filename": "139.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/139.jpg",
           "size": 745589,
-          "sha": null
+          "sha": "1b7844d8fa8167893b0037cff7fe85c155ff067b"
         },
         {
           "index": 140,
           "filename": "140.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/140.jpg",
           "size": 680062,
-          "sha": null
+          "sha": "b9dae9f33e5ab06e663646b39f8be8a6133e37c3"
         },
         {
           "index": 141,
           "filename": "141.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/141.jpg",
           "size": 607915,
-          "sha": null
+          "sha": "537dd7fd6bd3cf8ef4cc404b2540c823a215ae42"
         },
         {
           "index": 142,
           "filename": "142.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/142.jpg",
           "size": 616786,
-          "sha": null
+          "sha": "c6042218757416c049d2f400833d6e52017d7ca4"
         },
         {
           "index": 143,
           "filename": "143.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/143.jpg",
           "size": 606844,
-          "sha": null
+          "sha": "3aa1298b094cbb74c8b7fe05bb262f1d8184a974"
         },
         {
           "index": 144,
           "filename": "144.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/144.jpg",
           "size": 574831,
-          "sha": null
+          "sha": "47180d8765c834fc4e1f58b3c1f8796c9f0f83ea"
         },
         {
           "index": 145,
           "filename": "145.jpg",
           "url": "https://raw.githubusercontent.com/hotaruyushi-glitch/read/main/reads/koukan_jyoken_ch_1-6/145.jpg",
           "size": 518830,
-          "sha": null
+          "sha": "a282443d36a4f1572127777c8f5086aa9bd2440e"
         },
         {
           "index": 146,
