@@ -134,6 +134,7 @@
           <strong>Edit Order Mode:</strong> Drag pages or use arrows to rearrange.
         </div>
         <div class="edit-bar-btns">
+          <button id="btn-sort-pages-natural" class="btn" title="Auto-sort pages numerically (1, 2, 3... 20, 199)">↕ Sort 1→9</button>
           <button id="btn-save-order" class="btn btn-primary" disabled>Save Order</button>
           <button id="btn-reset-order" class="btn">Reset</button>
           <button id="btn-exit-edit" class="btn">Done</button>
@@ -232,7 +233,7 @@
           <button id="btn-new-playlist" class="btn btn-small btn-new-playlist" title="Create new playlist">+ Playlist</button>
         </div>
 
-        <!-- Sort Presets Toolbar -->
+        <!-- Sort Presets & Search Toolbar -->
         <div class="library-toolbar">
           <div class="sort-presets">
             <span class="toolbar-label">Sort:</span>
@@ -240,7 +241,10 @@
             <button class="sort-preset-btn" data-sort="az">A–Z</button>
             <button class="sort-preset-btn" data-sort="newest">Newest</button>
           </div>
-          <span id="library-sync-status" class="library-sync-status"></span>
+          <div class="library-toolbar-right">
+            <input type="search" id="input-library-search" class="library-search-input" placeholder="Filter reads...">
+            <span id="library-sync-status" class="library-sync-status"></span>
+          </div>
         </div>
 
         <div id="library-grid" class="library-grid">
@@ -309,6 +313,7 @@
               <strong>Read Pages (<span id="editor-pages-count">0</span> pages)</strong>
             </div>
             <div class="editor-pages-tools">
+              <button id="btn-editor-sort-natural" class="btn btn-small" title="Auto-sort pages numerically (1, 2, 3... 20, 199)">↕ Sort 1→9</button>
               <button id="btn-editor-append-page" class="btn btn-small">+ Append New Page(s)</button>
             </div>
           </div>

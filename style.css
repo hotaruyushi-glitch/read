@@ -1738,6 +1738,50 @@ html, body {
   border-radius: 4px;
 }
 
+.library-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.library-search-input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.74rem;
+  padding: 4px 8px;
+  border-radius: 3px;
+  width: 155px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.library-search-input:focus {
+  border-color: var(--border-focus);
+}
+.library-search-input::placeholder {
+  color: var(--text-dim);
+}
+
+.library-sync-status.is-syncing {
+  color: var(--text);
+}
+.library-sync-status.is-synced {
+  color: var(--success);
+}
+.library-sync-status.is-error {
+  color: var(--danger);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.editor-pages-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 768px) {
   .library-playlist-bar {
     flex-direction: column;
@@ -1746,7 +1790,16 @@ html, body {
   .btn-new-playlist {
     align-self: flex-start;
   }
+  .library-toolbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .library-search-input {
+    flex: 1;
+    min-width: 120px;
+  }
   .library-reorder-grid {
     grid-template-columns: repeat(2, auto);
   }
 }
+

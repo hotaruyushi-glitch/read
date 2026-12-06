@@ -27,8 +27,14 @@
     activePlaylistId: localStorage.getItem('sr_active_playlist') || 'all',
     sortMode: localStorage.getItem('sr_sort_mode') || 'custom',
     customOrder: [], // Saved custom read ID order
+    librarySearch: '',
     openPlaylistPopoverReadId: null,
     syncDebounceTimer: null,
+    isSyncingLibrary: false,
+    pendingLibrarySync: false,
+    isUploading: false,
+    ghRateLimitUntil: 0,
+    ghAdaptiveDelayMs: 260,
 
     activeReadIndex: -1,
     currentRead: null,
@@ -102,6 +108,47 @@
       return chunksA.length - chunksB.length;
     }
     return leadingZeroTieBreaker;
+  }
+
+  /**
+   * Zero-pads numeric segments in a filename (e.g. "20.jpg" -> "0020.jpg", "199.jpg" -> "0199.jpg")
+   * so that ASCII/lexicographical sorting on GitHub Web UI, OS folders, and all apps
+   * ALWAYS matches natural numerical order.
+   */
+  function padFilenameNumbers(filename, width = 4) {
+    const str = String(filename || '').trim();
+    const dotIdx = str.lastIndexOf('.');
+    const stem = dotIdx > 0 ? str.slice(0, dotIdx) : str;
+    const ext = dotIdx > 0 ? str.slice(dotIdx).toLowerCase() : '';
+    const paddedStem = stem.replace(/\d+/g, (digits) => {
+      if (digits.length >= width) return digits;
+      return digits.padStart(width, '0');
+    });
+    return paddedStem + ext;
+  }
+
+  /**
+   * Canonical key ignoring leading zeros in numbers so Resume Missing Pages
+   * matches both legacy unpadded ("20.jpg") and zero-padded ("0020.jpg") files.
+   */
+  function normalizeFilenameKey(filename) {
+    return String(filename || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\d+/g, (d) => d.replace(/^0+/, '') || '0');
+  }
+
+  /**
+   * Safe UTF-8 string to Base64 encoder (handles large JSON payloads without stack overflow).
+   */
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
   }
 
   function getMimeType(filename) {
@@ -212,6 +259,7 @@
 
     readerView: document.getElementById('reader-view'),
     editBar: document.getElementById('edit-bar'),
+    btnSortPagesNatural: document.getElementById('btn-sort-pages-natural'),
     btnSaveOrder: document.getElementById('btn-save-order'),
     btnResetOrder: document.getElementById('btn-reset-order'),
     btnExitEdit: document.getElementById('btn-exit-edit'),
@@ -240,6 +288,7 @@
     btnLibrarySync: document.getElementById('btn-library-sync'),
     libraryPlaylistTabs: document.getElementById('library-playlist-tabs'),
     btnNewPlaylist: document.getElementById('btn-new-playlist'),
+    inputLibrarySearch: document.getElementById('input-library-search'),
     librarySyncStatus: document.getElementById('library-sync-status'),
 
     // Read Editor & Image Replacement
@@ -256,6 +305,7 @@
     btnTrayAppendAll: document.getElementById('btn-tray-append-all'),
     editorPagesCount: document.getElementById('editor-pages-count'),
     editorPagesGrid: document.getElementById('editor-pages-grid'),
+    btnEditorSortNatural: document.getElementById('btn-editor-sort-natural'),
     btnEditorAppendPage: document.getElementById('btn-editor-append-page'),
     editorChangesStatus: document.getElementById('editor-changes-status'),
     btnSaveReadEditor: document.getElementById('btn-save-read-editor'),
@@ -263,11 +313,55 @@
     inputSinglePageAppend: document.getElementById('input-single-page-append')
   };
 
+  // --- READING PROGRESS PERSISTENCE ---
+  function saveReadingProgress(readId, pageIndex) {
+    if (!readId) return;
+    try {
+      localStorage.setItem('sr_last_read_id', readId);
+      if (pageIndex && pageIndex > 0) {
+        const map = JSON.parse(localStorage.getItem('sr_page_progress') || '{}');
+        map[readId] = pageIndex;
+        localStorage.setItem('sr_page_progress', JSON.stringify(map));
+      }
+    } catch (e) {}
+  }
+
+  function getSavedPageForRead(readId) {
+    try {
+      const map = JSON.parse(localStorage.getItem('sr_page_progress') || '{}');
+      return map[readId] || 1;
+    } catch (e) {
+      return 1;
+    }
+  }
+
+  function getInitialReadIndex() {
+    const lastId = localStorage.getItem('sr_last_read_id');
+    if (lastId) {
+      const idx = state.reads.findIndex(r => r.id === lastId);
+      if (idx >= 0) return idx;
+    }
+    const visible = getVisibleReads();
+    if (visible.length > 0) {
+      const firstIdx = state.reads.indexOf(visible[0]);
+      if (firstIdx >= 0) return firstIdx;
+    }
+    return state.reads.length > 0 ? 0 : -1;
+  }
+
   // --- INITIALIZATION ---
   async function init() {
     setupEventListeners();
     setupDropZone();
     setupScrollMonitoring();
+
+    // Protect against accidental reload while syncing or uploading to GitHub
+    window.addEventListener('beforeunload', (e) => {
+      if (state.isUploading || state.isSyncingLibrary || state.pendingLibrarySync || state.syncDebounceTimer) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
 
     // Populate settings inputs
     el.inputGhRepo.value = state.ghConfig.repo;
@@ -288,12 +382,9 @@
         renderPlaylistTabs();
         updateSortPresetUI();
         updateLibraryUI();
-        const visible = getVisibleReads();
-        if (visible.length > 0) {
-          const firstIdx = state.reads.indexOf(visible[0]);
-          loadRead(firstIdx >= 0 ? firstIdx : 0);
-        } else if (state.reads.length > 0) {
-          loadRead(0);
+        const initialIdx = getInitialReadIndex();
+        if (initialIdx >= 0) {
+          loadRead(initialIdx, { restorePage: true });
         }
         // Silently revalidate in the background
         syncReadsFromGitHub({ silent: true });
@@ -368,8 +459,20 @@
   }
 
   // --- GITHUB REPOSITORY CLOUD STORAGE API ---
-  async function ghRequest(endpoint, options = {}, retries = 3) {
+  async function waitForRateLimitCooldown() {
+    while (state.ghRateLimitUntil > Date.now()) {
+      const remSec = Math.ceil((state.ghRateLimitUntil - Date.now()) / 1000);
+      if (el.loadingOverlay && !el.loadingOverlay.classList.contains('hidden')) {
+        updateLoading(`GitHub rate limit cooldown: ${remSec}s remaining...`, null, 'Automatically resuming once GitHub cooldown clears');
+      }
+      await sleep(Math.min(1000, Math.max(200, state.ghRateLimitUntil - Date.now())));
+    }
+  }
+
+  async function ghRequest(endpoint, options = {}, retries = 4) {
     if (!state.ghConfig.token) throw new Error('GitHub Personal Access Token not provided.');
+    const method = (options.method || 'GET').toUpperCase();
+    const isMutating = method !== 'GET' && method !== 'HEAD';
     const headers = {
       'Accept': 'application/vnd.github.v3+json',
       'Authorization': `Bearer ${state.ghConfig.token.trim()}`,
@@ -378,27 +481,56 @@
 
     let lastError = null;
     for (let attempt = 0; attempt <= retries; attempt++) {
+      if (isMutating) {
+        await waitForRateLimitCooldown();
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
+
       try {
-        const res = await fetch(`https://api.github.com${endpoint}`, { ...options, headers });
+        const res = await fetch(`https://api.github.com${endpoint}`, {
+          ...options,
+          headers,
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
         if (res.status === 403 || res.status === 429) {
           const errData = await res.json().catch(() => ({}));
           const errMsg = errData.message || (errData.errors && errData.errors[0]?.message) || '';
-          const isRateLimit = /rate limit|secondary/i.test(errMsg) || res.status === 429;
+          const retryAfterHdr = res.headers.get('retry-after');
+          const resetHdr = res.headers.get('x-ratelimit-reset');
+          const remainingHdr = res.headers.get('x-ratelimit-remaining');
+          const isRateLimit =
+            res.status === 429 ||
+            !!retryAfterHdr ||
+            remainingHdr === '0' ||
+            /rate limit|secondary|abuse|too many/i.test(errMsg);
 
           if (isRateLimit && attempt < retries) {
-            const waitSec = Math.pow(2, attempt + 1); // 2s, 4s, 8s
-            console.warn(`GitHub rate limit hit. Pacing and waiting ${waitSec}s (attempt ${attempt + 1}/${retries})...`);
-            if (el.loadingOverlay && !el.loadingOverlay.classList.contains('hidden')) {
-              updateLoading(`GitHub rate limit pacing... waiting ${waitSec}s`, null, 'Pacing upload to avoid secondary limits');
+            let waitSec = 15 * Math.pow(2, attempt); // 15s, 30s, 60s, 120s
+            if (retryAfterHdr && !isNaN(Number(retryAfterHdr))) {
+              waitSec = Math.max(5, Math.min(120, Number(retryAfterHdr) + 2));
+            } else if (remainingHdr === '0' && resetHdr && !isNaN(Number(resetHdr))) {
+              const delta = Math.ceil(Number(resetHdr) - Date.now() / 1000) + 2;
+              if (delta > 0 && delta <= 180) waitSec = delta;
             }
-            await sleep(waitSec * 1000);
+            // Slow adaptive pacing and engage global cooldown for all workers
+            state.ghAdaptiveDelayMs = Math.min(1200, Math.max(state.ghAdaptiveDelayMs * 1.6, 650));
+            state.ghRateLimitUntil = Math.max(state.ghRateLimitUntil, Date.now() + waitSec * 1000);
+            console.warn(`GitHub rate limit hit. Pausing all workers for ${waitSec}s (attempt ${attempt + 1}/${retries})...`);
+            await waitForRateLimitCooldown();
             continue;
           }
-          throw new Error(errMsg || `GitHub API rate limit (HTTP ${res.status})`);
+          const err = new Error(errMsg || `GitHub API rate limit (HTTP ${res.status})`);
+          err.status = res.status;
+          throw err;
         }
 
-        if (res.status >= 500 && res.status < 600 && attempt < retries) {
-          const waitMs = Math.pow(2, attempt) * 1000;
+        if ((res.status === 408 || (res.status >= 500 && res.status < 600)) && attempt < retries) {
+          const waitMs = Math.pow(2, attempt) * 1200;
           await sleep(waitMs);
           continue;
         }
@@ -413,9 +545,12 @@
         }
         return await res.json();
       } catch (err) {
+        clearTimeout(timeoutId);
         lastError = err;
         const msg = getErrorMessage(err);
-        if (attempt >= retries || !/rate limit|secondary|fetch|network|50\d/i.test(msg)) {
+        const isAbort = err && err.name === 'AbortError';
+        const isRetryable = isAbort || /rate limit|secondary|fetch|network|timeout|50\d|408/i.test(msg);
+        if (attempt >= retries || !isRetryable) {
           throw (err instanceof Error ? err : new Error(msg));
         }
         await sleep(1500 * Math.pow(2, attempt));
@@ -437,12 +572,10 @@
   }
 
   function buildLibraryIndexPayload() {
-    const repo = (state.ghConfig.repo || '').trim();
-    const branch = (state.ghConfig.branch || 'main').trim();
     const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
 
     return {
-      version: 1,
+      version: 2,
       updatedAt: Date.now(),
       sortMode: state.sortMode,
       order: state.reads.map(r => r.id),
@@ -457,15 +590,13 @@
         isGitHub: !!r.isGitHub,
         hasMissingPages: !!r.hasMissingPages,
         pageCount: r.pages.length,
-        pages: r.pages.map((p, idx) => ({
-          index: idx + 1,
-          filename: p.filename,
-          url: (p.url && !p.url.startsWith('blob:'))
-            ? p.url
-            : (r.isGitHub ? buildRawGitHubUrl(repo, branch, cleanPath, r.id, p.filename) : ''),
-          size: p.size || 0,
-          sha: p.sha || null
-        }))
+        pages: r.pages.map((p) => {
+          const entry = { filename: p.filename };
+          if (p.size) entry.size = p.size;
+          if (p.sha) entry.sha = p.sha;
+          // Omit redundant GitHub raw URL (reconstructed on load to keep library_index.json tiny)
+          return entry;
+        })
       }))
     };
   }
@@ -495,6 +626,7 @@
 
       state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
       if (data.sortMode) state.sortMode = data.sortMode;
+      if (Array.isArray(data.order)) state.customOrder = data.order;
 
       // Ensure activePlaylistId is still valid
       if (state.activePlaylistId !== 'all' && !state.playlists.some(p => p.id === state.activePlaylistId)) {
@@ -546,10 +678,20 @@
 
   // --- PLAYLISTS & VISIBLE READS ---
   function getVisibleReads() {
-    if (!state.activePlaylistId || state.activePlaylistId === 'all') {
-      return state.reads;
+    let list = state.reads;
+    if (state.activePlaylistId && state.activePlaylistId !== 'all') {
+      list = list.filter(r => Array.isArray(r.playlists) && r.playlists.includes(state.activePlaylistId));
     }
-    return state.reads.filter(r => Array.isArray(r.playlists) && r.playlists.includes(state.activePlaylistId));
+    return list;
+  }
+
+  function getFilteredLibraryReads() {
+    let list = getVisibleReads();
+    const q = (state.librarySearch || '').trim().toLowerCase();
+    if (q) {
+      list = list.filter(r => (r.title || '').toLowerCase().includes(q));
+    }
+    return list;
   }
 
   function setActivePlaylist(playlistId) {
@@ -569,7 +711,7 @@
     saveLibraryToCache();
     renderPlaylistTabs();
     updateLibraryUI();
-    debouncedSyncLibrary();
+    scheduleLibrarySync({ immediate: true });
   }
 
   function deletePlaylist(playlistId) {
@@ -592,7 +734,7 @@
     renderPlaylistTabs();
     updateLibraryUI();
     updateNavUI();
-    debouncedSyncLibrary();
+    scheduleLibrarySync({ immediate: true });
   }
 
   function toggleReadPlaylist(readId, playlistId) {
@@ -611,7 +753,7 @@
     renderPlaylistTabs();
     updateLibraryUI();
     updateNavUI();
-    debouncedSyncLibrary();
+    scheduleLibrarySync({ immediate: false });
   }
 
   function renderPlaylistTabs() {
@@ -674,21 +816,54 @@
     saveLibraryToCache();
     updateLibraryUI();
     updateNavUI();
-    debouncedSyncLibrary();
+    scheduleLibrarySync({ immediate: true });
   }
 
-  function setSyncStatusText(text) {
-    if (el.librarySyncStatus) {
-      el.librarySyncStatus.textContent = text;
+  function setSyncStatusText(text, kind = '') {
+    if (!el.librarySyncStatus) return;
+    el.librarySyncStatus.textContent = text;
+    el.librarySyncStatus.classList.remove('is-syncing', 'is-synced', 'is-error');
+    if (kind) el.librarySyncStatus.classList.add(`is-${kind}`);
+  }
+
+  function scheduleLibrarySync(options = {}) {
+    const immediate = !!options.immediate;
+    if (state.syncDebounceTimer) {
+      clearTimeout(state.syncDebounceTimer);
+      state.syncDebounceTimer = null;
+    }
+
+    if (!state.ghConnected) {
+      setSyncStatusText('Saved locally');
+      return;
+    }
+
+    setSyncStatusText('Syncing to GitHub...', 'syncing');
+
+    if (immediate) {
+      saveLibraryOrder();
+    } else {
+      state.syncDebounceTimer = setTimeout(() => {
+        state.syncDebounceTimer = null;
+        saveLibraryOrder();
+      }, 450);
     }
   }
 
   function debouncedSyncLibrary() {
-    setSyncStatusText('Saving...');
-    if (state.syncDebounceTimer) clearTimeout(state.syncDebounceTimer);
-    state.syncDebounceTimer = setTimeout(async () => {
+    scheduleLibrarySync({ immediate: false });
+  }
+
+  async function flushPendingLibrarySync() {
+    if (state.syncDebounceTimer) {
+      clearTimeout(state.syncDebounceTimer);
+      state.syncDebounceTimer = null;
       await saveLibraryOrder();
-    }, 1000);
+    } else if (state.isSyncingLibrary || state.pendingLibrarySync) {
+      while (state.isSyncingLibrary || state.pendingLibrarySync) {
+        await sleep(150);
+      }
+    }
   }
 
   async function connectGitHub() {
@@ -728,20 +903,28 @@
     const silent = !!options.silent;
     if (!state.ghConnected) return;
 
+    // Never overwrite pending local reorders/playlist edits before they finish saving
+    if (!silent) {
+      await flushPendingLibrarySync();
+    } else if (state.isSyncingLibrary || state.pendingLibrarySync || state.syncDebounceTimer || state.isUploading) {
+      return;
+    }
+
     const repo = state.ghConfig.repo.trim();
     const branch = state.ghConfig.branch.trim() || 'main';
     const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
     const previousActiveId = state.currentRead ? state.currentRead.id : null;
 
-    if (silent) setSyncStatusText('Syncing...');
+    setSyncStatusText('Syncing...', 'syncing');
 
     try {
-      // 1. Try single-request master library_index.json first
+      // 1. Try single-request master library_index.json first (cache: 'no-store' for fresh data)
       let indexData = null;
       try {
         const indexRes = await fetch(
           `https://api.github.com/repos/${repo}/contents/${ghPath(cleanPath, 'library_index.json')}?ref=${encodeURIComponent(branch)}`,
           {
+            cache: 'no-store',
             headers: {
               'Accept': 'application/vnd.github.v3.raw',
               'Authorization': `Bearer ${state.ghConfig.token.trim()}`
@@ -757,6 +940,10 @@
 
       if (indexData && Array.isArray(indexData.reads)) {
         state.playlists = Array.isArray(indexData.playlists) ? indexData.playlists : [];
+        if (indexData.sortMode) {
+          state.sortMode = indexData.sortMode;
+          localStorage.setItem('sr_sort_mode', state.sortMode);
+        }
         if (Array.isArray(indexData.order)) {
           state.customOrder = indexData.order;
         }
@@ -799,7 +986,7 @@
         const orderFile = contents.find(f => f.name === 'library_order.json');
         if (orderFile) {
           try {
-            const orderRes = await fetch(orderFile.download_url);
+            const orderRes = await fetch(orderFile.download_url, { cache: 'no-store' });
             const orderData = await orderRes.json();
             if (Array.isArray(orderData.order)) savedOrder = orderData.order;
             if (Array.isArray(orderData.playlists)) savedPlaylists = orderData.playlists;
@@ -831,7 +1018,7 @@
             const manifestFile = files.find(f => f.name === 'manifest.json');
             let manifest = null;
             if (manifestFile) {
-              const manifestRes = await fetch(manifestFile.download_url);
+              const manifestRes = await fetch(manifestFile.download_url, { cache: 'no-store' });
               manifest = await manifestRes.json();
             }
 
@@ -895,7 +1082,7 @@
       renderPlaylistTabs();
       updateSortPresetUI();
       updateLibraryUI();
-      if (silent) setSyncStatusText('Synced');
+      setSyncStatusText('✓ Synced', 'synced');
 
       // Preserve active read if silently revalidating
       if (silent && previousActiveId) {
@@ -908,29 +1095,27 @@
         }
       }
 
-      const visible = getVisibleReads();
-      if (visible.length > 0) {
-        const firstIdx = state.reads.indexOf(visible[0]);
-        loadRead(firstIdx >= 0 ? firstIdx : 0);
-      } else if (state.reads.length > 0) {
-        loadRead(0);
+      const initialIdx = getInitialReadIndex();
+      if (initialIdx >= 0) {
+        loadRead(initialIdx, { restorePage: true });
       } else {
         showEmptyState();
       }
     } catch (err) {
-      if (silent) setSyncStatusText('Sync error');
+      setSyncStatusText('⚠ Sync error (Retry)', 'error');
       console.warn('Error reading from GitHub:', err);
     }
   }
 
-  // Concurrently upload binary blobs via GitHub Git Data API with exponential backoff retry
-  async function uploadBlobsConcurrently(pages, repo, concurrency = 4, onProgress) {
+  // Upload binary blobs via GitHub Git Data API with adaptive pacing, global cooldown, and exponential backoff
+  async function uploadBlobsConcurrently(pages, repo, concurrency = 2, onProgress) {
     let completed = 0;
     let failed = 0;
     let idx = 0;
     const failedPages = [];
+    const effectiveConcurrency = Math.max(1, Math.min(concurrency, pages.length));
 
-    const workers = Array.from({ length: Math.min(concurrency, pages.length) }, async () => {
+    const workers = Array.from({ length: effectiveConcurrency }, async () => {
       while (idx < pages.length) {
         const currentIdx = idx++;
         const page = pages[currentIdx];
@@ -944,12 +1129,14 @@
         if (!page.blob) {
           failed++;
           failedPages.push(page);
+          if (onProgress) onProgress(completed, pages.length, page.filename);
           continue;
         }
 
         let success = false;
         for (let attempt = 0; attempt < 4; attempt++) {
           try {
+            await waitForRateLimitCooldown();
             const base64 = await blobToBase64(page.blob);
             const res = await ghRequest(`/repos/${repo}/git/blobs`, {
               method: 'POST',
@@ -963,7 +1150,7 @@
           } catch (err) {
             console.warn(`Retry ${attempt + 1}/4 uploading blob for ${page.filename}:`, err);
             if (attempt < 3) {
-              const backoffMs = 800 * Math.pow(2, attempt) + Math.floor(Math.random() * 300);
+              const backoffMs = 1000 * Math.pow(2, attempt) + Math.floor(Math.random() * 400);
               await sleep(backoffMs);
             }
           }
@@ -978,6 +1165,11 @@
         }
 
         if (onProgress) onProgress(completed, pages.length, page.filename);
+
+        // Gentle adaptive pacing to stay comfortably under GitHub's secondary rate limits on 60-300+ page uploads
+        if (idx < pages.length) {
+          await sleep(state.ghAdaptiveDelayMs);
+        }
       }
     });
 
@@ -991,12 +1183,12 @@
     let treeSha = null;
 
     try {
-      const branchData = await ghRequest(`/repos/${repo}/branches/${branch}`);
+      const branchData = await ghRequest(`/repos/${repo}/branches/${encodeURIComponent(branch)}`);
       commitSha = branchData.commit?.sha;
       treeSha = branchData.commit?.commit?.tree?.sha;
     } catch (e) {
       try {
-        const refData = await ghRequest(`/repos/${repo}/git/ref/heads/${branch}`);
+        const refData = await ghRequest(`/repos/${repo}/git/ref/heads/${encodeURIComponent(branch)}`);
         commitSha = refData.object?.sha;
         if (commitSha) {
           const commitData = await ghRequest(`/repos/${repo}/git/commits/${commitSha}`);
@@ -1011,11 +1203,11 @@
         method: 'PUT',
         body: JSON.stringify({
           message: 'Initialize Strip Reader storage',
-          content: btoa('# Strip Reader Library\nStorage for your manga and comic strip reads.\n'),
+          content: utf8ToBase64('# Strip Reader Library\nStorage for your manga and comic strip reads.\n'),
           branch: branch
         })
       });
-      const branchData = await ghRequest(`/repos/${repo}/branches/${branch}`);
+      const branchData = await ghRequest(`/repos/${repo}/branches/${encodeURIComponent(branch)}`);
       commitSha = branchData.commit?.sha;
       treeSha = branchData.commit?.commit?.tree?.sha;
     }
@@ -1023,139 +1215,11 @@
     return { commitSha, treeSha };
   }
 
-  // Save new or resumed read to GitHub repository using Git Database Trees API (1 commit for all pages)
-  async function saveReadToGitHub(read) {
-    if (!state.ghConnected) return;
-
-    const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
-    const repo = state.ghConfig.repo.trim();
-    const branch = state.ghConfig.branch.trim() || 'main';
-
-    showLoading(true, 'Saving read to your GitHub repository...', 0, 'Preparing fast upload...');
-
-    try {
-      // 1. Pass 1: Upload all page blobs without sha in parallel (4 concurrent streams, exponential backoff)
-      const pass1 = await uploadBlobsConcurrently(
-        read.pages,
-        repo,
-        4,
-        (curr, total, fn) => {
-          const pct = Math.round((curr / total) * 75);
-          updateLoading(`Uploading pages to GitHub: ${curr} of ${total}...`, pct, fn);
-        }
-      );
-
-      // 2. Pass 2: Retry any failed pages with lower concurrency and longer backoff
-      let remainingFailed = pass1.failedPages || [];
-      if (remainingFailed.length > 0) {
-        updateLoading(`2nd-pass retry for ${remainingFailed.length} failed page(s)...`, 77, 'Recovering dropped pages...');
-        await sleep(2000);
-        const pass2 = await uploadBlobsConcurrently(
-          remainingFailed,
-          repo,
-          2,
-          (curr, total, fn) => {
-            updateLoading(`2nd-pass retry: ${curr} of ${total} recovered...`, 78, fn);
-          }
-        );
-        remainingFailed = pass2.failedPages || [];
-      }
-
-      const uploadedPagesCount = read.pages.filter(p => p.sha).length;
-      if (uploadedPagesCount === 0) {
-        throw new Error('All page uploads failed. Check your connection or token and use Resume Missing Pages.');
-      }
-
-      // 3. Fetch latest commit & tree from branch
-      updateLoading('Fetching repository branch state...', 82, branch);
+  // Commit treeItems to branch with automatic conflict retry (handles 409 / 422 non-fast-forward cleanly)
+  async function commitTreeToBranch(repo, branch, treeItems, commitMessage) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const { commitSha, treeSha } = await getBranchHeadAndTree(repo, branch);
 
-      // 4. Prepare manifest blob
-      updateLoading('Creating manifest blob...', 85, 'manifest.json');
-      read.createdAt = read.createdAt || Date.now();
-      read.updatedAt = Date.now();
-      const manifest = {
-        title: read.title,
-        createdAt: read.createdAt,
-        updatedAt: read.updatedAt,
-        playlists: Array.isArray(read.playlists) ? read.playlists : [],
-        pages: read.pages.map(p => ({ filename: p.filename, order: p.index }))
-      };
-      const manifestStr = JSON.stringify(manifest, null, 2);
-      const manifestBase64 = btoa(unescape(encodeURIComponent(manifestStr)));
-      const manifestBlob = await ghRequest(`/repos/${repo}/git/blobs`, {
-        method: 'POST',
-        body: JSON.stringify({ content: manifestBase64, encoding: 'base64' })
-      });
-
-      read.isGitHub = true;
-      read.hasMissingPages = remainingFailed.length > 0;
-
-      // 5. Prepare library_order.json & library_index.json blobs
-      updateLoading('Updating library index...', 88, 'library_index.json');
-      const order = state.reads.map(r => r.id);
-      if (!order.includes(read.id)) order.push(read.id);
-
-      const readPlaylists = {};
-      state.reads.forEach(r => {
-        if (Array.isArray(r.playlists) && r.playlists.length > 0) {
-          readPlaylists[r.id] = r.playlists;
-        }
-      });
-
-      const orderStr = JSON.stringify({
-        order,
-        playlists: state.playlists,
-        readPlaylists,
-        updatedAt: Date.now()
-      }, null, 2);
-      const orderBase64 = btoa(unescape(encodeURIComponent(orderStr)));
-      const orderBlob = await ghRequest(`/repos/${repo}/git/blobs`, {
-        method: 'POST',
-        body: JSON.stringify({ content: orderBase64, encoding: 'base64' })
-      });
-
-      const indexPayload = buildLibraryIndexPayload();
-      const indexStr = JSON.stringify(indexPayload, null, 2);
-      const indexBase64 = btoa(unescape(encodeURIComponent(indexStr)));
-      const indexBlob = await ghRequest(`/repos/${repo}/git/blobs`, {
-        method: 'POST',
-        body: JSON.stringify({ content: indexBase64, encoding: 'base64' })
-      });
-
-      // 6. Construct Git tree entries
-      const treeItems = [];
-      for (const page of read.pages) {
-        if (page.sha) {
-          treeItems.push({
-            path: `${cleanPath}/${read.id}/${page.filename}`,
-            mode: '100644',
-            type: 'blob',
-            sha: page.sha
-          });
-        }
-      }
-      treeItems.push({
-        path: `${cleanPath}/${read.id}/manifest.json`,
-        mode: '100644',
-        type: 'blob',
-        sha: manifestBlob.sha
-      });
-      treeItems.push({
-        path: `${cleanPath}/library_order.json`,
-        mode: '100644',
-        type: 'blob',
-        sha: orderBlob.sha
-      });
-      treeItems.push({
-        path: `${cleanPath}/library_index.json`,
-        mode: '100644',
-        type: 'blob',
-        sha: indexBlob.sha
-      });
-
-      // 7. Create Git Tree (all pages combined into 1 tree)
-      updateLoading('Creating Git tree on GitHub...', 92, `${treeItems.length} files`);
       const newTree = await ghRequest(`/repos/${repo}/git/trees`, {
         method: 'POST',
         body: JSON.stringify({
@@ -1164,33 +1228,221 @@
         })
       });
 
-      // 8. Create single Commit
-      updateLoading('Creating single Git commit...', 95, '1 commit for all pages');
       const newCommit = await ghRequest(`/repos/${repo}/git/commits`, {
         method: 'POST',
         body: JSON.stringify({
-          message: `Add/Update ${read.title} (${uploadedPagesCount}/${read.pages.length} pages)`,
+          message: commitMessage,
           tree: newTree.sha,
           parents: [commitSha]
         })
       });
 
-      // 9. Update branch ref
-      updateLoading('Updating branch reference...', 98, branch);
-      await ghRequest(`/repos/${repo}/git/refs/heads/${branch}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          sha: newCommit.sha,
-          force: false
-        })
-      });
+      try {
+        await ghRequest(`/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            sha: newCommit.sha,
+            force: false
+          })
+        });
+        return newCommit.sha;
+      } catch (refErr) {
+        const isConflict = refErr && (refErr.status === 409 || refErr.status === 422 || /fast forward|conflict|update is not/i.test(getErrorMessage(refErr)));
+        if (isConflict && attempt < 2) {
+          console.warn(`Branch ref conflict on attempt ${attempt + 1}, refreshing HEAD and retrying...`);
+          await sleep(600 * (attempt + 1));
+          continue;
+        }
+        throw refErr;
+      }
+    }
+  }
 
+  // Build library_order.json + library_index.json blobs for a single atomic commit
+  async function createLibraryMetadataBlobs(repo) {
+    const order = state.reads.map(r => r.id);
+    if (state.sortMode === 'custom') {
+      state.customOrder = order;
+    }
+
+    const readPlaylists = {};
+    state.reads.forEach(r => {
+      if (Array.isArray(r.playlists) && r.playlists.length > 0) {
+        readPlaylists[r.id] = r.playlists;
+      }
+    });
+
+    const orderStr = JSON.stringify({
+      order,
+      playlists: state.playlists,
+      readPlaylists,
+      updatedAt: Date.now()
+    });
+    const indexStr = JSON.stringify(buildLibraryIndexPayload());
+
+    const orderBlob = await ghRequest(`/repos/${repo}/git/blobs`, {
+      method: 'POST',
+      body: JSON.stringify({ content: utf8ToBase64(orderStr), encoding: 'base64' })
+    });
+    const indexBlob = await ghRequest(`/repos/${repo}/git/blobs`, {
+      method: 'POST',
+      body: JSON.stringify({ content: utf8ToBase64(indexStr), encoding: 'base64' })
+    });
+
+    return { orderBlob, indexBlob };
+  }
+
+  // Save new or resumed read to GitHub in checkpointed 35-page batches (reliable for 60, 100, 300+ pages!)
+  async function saveReadToGitHub(read) {
+    if (!state.ghConnected) return;
+
+    const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
+    const repo = state.ghConfig.repo.trim();
+    const branch = state.ghConfig.branch.trim() || 'main';
+    const BATCH_SIZE = 35;
+
+    state.isUploading = true;
+    state.ghAdaptiveDelayMs = 260;
+    showLoading(true, 'Saving read to your GitHub repository...', 0, 'Preparing chunked upload...');
+
+    try {
+      const pendingPages = read.pages.filter(p => !p.sha && p.blob);
+      const totalPages = read.pages.length;
+      const alreadyUploaded = read.pages.filter(p => p.sha).length;
+
+      if (pendingPages.length === 0 && alreadyUploaded === 0) {
+        throw new Error('No page data available to upload.');
+      }
+
+      const batches = [];
+      for (let i = 0; i < pendingPages.length; i += BATCH_SIZE) {
+        batches.push(pendingPages.slice(i, i + BATCH_SIZE));
+      }
+
+      let allFailedPages = [];
+      let committedSoFar = alreadyUploaded;
+
+      for (let b = 0; b < batches.length; b++) {
+        const batch = batches[b];
+        const batchLabel = batches.length > 1 ? `Batch ${b + 1}/${batches.length} • ` : '';
+
+        // Pass 1 for this batch (2 concurrent streams + adaptive pacing)
+        const pass1 = await uploadBlobsConcurrently(
+          batch,
+          repo,
+          2,
+          (curr, batchTotal, fn) => {
+            const overallDone = committedSoFar + curr;
+            const pct = Math.min(95, Math.round((overallDone / totalPages) * 92));
+            updateLoading(
+              `${batchLabel}Uploading ${overallDone} / ${totalPages} pages...`,
+              pct,
+              `${fn} (${committedSoFar} saved to GitHub)`
+            );
+          }
+        );
+
+        // Pass 2 retry for any failed pages in this batch (serial concurrency=1, longer pause)
+        let batchFailed = pass1.failedPages || [];
+        if (batchFailed.length > 0) {
+          updateLoading(
+            `${batchLabel}2nd-pass retry for ${batchFailed.length} page(s)...`,
+            null,
+            'Recovering dropped pages...'
+          );
+          await sleep(2500);
+          const pass2 = await uploadBlobsConcurrently(
+            batchFailed,
+            repo,
+            1,
+            (curr, failTotal, fn) => {
+              updateLoading(`${batchLabel}2nd-pass retry: ${curr}/${failTotal}...`, null, fn);
+            }
+          );
+          batchFailed = pass2.failedPages || [];
+        }
+
+        allFailedPages = allFailedPages.concat(batchFailed);
+        const batchUploaded = batch.filter(p => p.sha);
+
+        if (batchUploaded.length > 0) {
+          updateLoading(
+            `${batchLabel}Saving checkpoint to GitHub (${committedSoFar + batchUploaded.length}/${totalPages})...`,
+            Math.min(98, Math.round(((committedSoFar + batchUploaded.length) / totalPages) * 95)),
+            'Committing batch so progress is never lost'
+          );
+
+          read.createdAt = read.createdAt || Date.now();
+          read.updatedAt = Date.now();
+          read.isGitHub = true;
+          read.hasMissingPages = read.pages.some(p => !p.sha);
+
+          // Ensure read is in state.reads before building index
+          if (!state.reads.includes(read)) {
+            state.reads.push(read);
+          }
+
+          const manifest = {
+            title: read.title,
+            createdAt: read.createdAt,
+            updatedAt: read.updatedAt,
+            playlists: Array.isArray(read.playlists) ? read.playlists : [],
+            pages: read.pages.map(p => ({ filename: p.filename, order: p.index }))
+          };
+          const manifestBlob = await ghRequest(`/repos/${repo}/git/blobs`, {
+            method: 'POST',
+            body: JSON.stringify({ content: utf8ToBase64(JSON.stringify(manifest, null, 2)), encoding: 'base64' })
+          });
+
+          const { orderBlob, indexBlob } = await createLibraryMetadataBlobs(repo);
+
+          const treeItems = batchUploaded.map(page => ({
+            path: `${cleanPath}/${read.id}/${page.filename}`,
+            mode: '100644',
+            type: 'blob',
+            sha: page.sha
+          }));
+          treeItems.push(
+            { path: `${cleanPath}/${read.id}/manifest.json`, mode: '100644', type: 'blob', sha: manifestBlob.sha },
+            { path: `${cleanPath}/library_order.json`, mode: '100644', type: 'blob', sha: orderBlob.sha },
+            { path: `${cleanPath}/library_index.json`, mode: '100644', type: 'blob', sha: indexBlob.sha }
+          );
+
+          await commitTreeToBranch(
+            repo,
+            branch,
+            treeItems,
+            `Add/Update ${read.title} (batch ${b + 1}/${batches.length}: ${committedSoFar + batchUploaded.length}/${totalPages} pages)`
+          );
+
+          // Free uploaded blob references to keep browser RAM low on 100-300+ page ZIPs
+          batchUploaded.forEach(page => {
+            page.blob = null;
+          });
+
+          committedSoFar += batchUploaded.length;
+          saveLibraryToCache();
+          updateLibraryUI();
+        }
+
+        // Brief breather between batches to avoid GitHub burst secondary rate limits
+        if (b < batches.length - 1) {
+          await sleep(1500);
+        }
+      }
+
+      if (committedSoFar === 0) {
+        throw new Error('All page uploads failed. Check your connection or token and use Resume Missing Pages.');
+      }
+
+      read.hasMissingPages = read.pages.some(p => !p.sha);
       saveLibraryToCache();
       updateLibraryUI();
+      setSyncStatusText('✓ Synced', 'synced');
       showLoading(false);
 
-      if (remainingFailed.length > 0) {
-        alert(`Read partially saved to GitHub: ${uploadedPagesCount} of ${read.pages.length} pages uploaded (${remainingFailed.length} failed after 2 passes). Click "Resume Missing Pages" in the Library to upload only the remaining pages.`);
+      if (allFailedPages.length > 0) {
+        alert(`Read partially saved to GitHub: ${committedSoFar} of ${totalPages} pages safely committed (${allFailedPages.length} failed after 2 passes). Click "↻ Resume" in the Library to upload only the remaining pages.`);
       }
     } catch (saveErr) {
       read.hasMissingPages = read.pages.some(p => !p.sha);
@@ -1198,6 +1450,8 @@
       updateLibraryUI();
       showLoading(false);
       throw saveErr;
+    } finally {
+      state.isUploading = false;
     }
   }
 
@@ -1229,7 +1483,7 @@
     }
   }
 
-  // Save library order, playlists, and master library_index.json (to localStorage and GitHub repo via 1 commit)
+  // Serialized save of library order, playlists, and master library_index.json to GitHub
   async function saveLibraryOrder() {
     saveLibraryToCache();
 
@@ -1238,80 +1492,47 @@
       return;
     }
 
+    if (state.isSyncingLibrary) {
+      state.pendingLibrarySync = true;
+      return;
+    }
+
+    state.isSyncingLibrary = true;
     try {
-      setSyncStatusText('Syncing...');
-      const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
-      const repo = state.ghConfig.repo.trim();
-      const branch = state.ghConfig.branch.trim() || 'main';
+      do {
+        state.pendingLibrarySync = false;
+        setSyncStatusText('Syncing to GitHub...', 'syncing');
 
-      const order = state.reads.map(r => r.id);
-      if (state.sortMode === 'custom') {
-        state.customOrder = order;
-      }
+        const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
+        const repo = state.ghConfig.repo.trim();
+        const branch = state.ghConfig.branch.trim() || 'main';
 
-      const readPlaylists = {};
-      state.reads.forEach(r => {
-        if (Array.isArray(r.playlists) && r.playlists.length > 0) {
-          readPlaylists[r.id] = r.playlists;
-        }
-      });
+        const { orderBlob, indexBlob } = await createLibraryMetadataBlobs(repo);
 
-      const orderStr = JSON.stringify({
-        order,
-        playlists: state.playlists,
-        readPlaylists,
-        updatedAt: Date.now()
-      }, null, 2);
-
-      const indexStr = JSON.stringify(buildLibraryIndexPayload(), null, 2);
-
-      const { commitSha, treeSha } = await getBranchHeadAndTree(repo, branch);
-
-      const [orderBlob, indexBlob] = await Promise.all([
-        ghRequest(`/repos/${repo}/git/blobs`, {
-          method: 'POST',
-          body: JSON.stringify({ content: btoa(unescape(encodeURIComponent(orderStr))), encoding: 'base64' })
-        }),
-        ghRequest(`/repos/${repo}/git/blobs`, {
-          method: 'POST',
-          body: JSON.stringify({ content: btoa(unescape(encodeURIComponent(indexStr))), encoding: 'base64' })
-        })
-      ]);
-
-      const newTree = await ghRequest(`/repos/${repo}/git/trees`, {
-        method: 'POST',
-        body: JSON.stringify({
-          base_tree: treeSha,
-          tree: [
+        await commitTreeToBranch(
+          repo,
+          branch,
+          [
             { path: `${cleanPath}/library_order.json`, mode: '100644', type: 'blob', sha: orderBlob.sha },
             { path: `${cleanPath}/library_index.json`, mode: '100644', type: 'blob', sha: indexBlob.sha }
-          ]
-        })
-      });
+          ],
+          'Update library index, order & playlists'
+        );
 
-      const newCommit = await ghRequest(`/repos/${repo}/git/commits`, {
-        method: 'POST',
-        body: JSON.stringify({
-          message: 'Update library index, order & playlists',
-          tree: newTree.sha,
-          parents: [commitSha]
-        })
-      });
+        saveLibraryToCache();
+      } while (state.pendingLibrarySync);
 
-      await ghRequest(`/repos/${repo}/git/refs/heads/${branch}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ sha: newCommit.sha, force: false })
-      });
-
-      setSyncStatusText('Synced');
+      setSyncStatusText('✓ Saved to GitHub', 'synced');
     } catch (err) {
-      setSyncStatusText('Sync failed');
+      setSyncStatusText('⚠ Sync failed (Retry)', 'error');
       console.warn('Could not sync library index/order to GitHub:', err);
+    } finally {
+      state.isSyncingLibrary = false;
     }
   }
 
-  // Move library item from index to targetIdx (supports ▲/▼, Top, Bottom, and direct # jump)
-  function moveLibraryItemTo(fromIdx, toIdx) {
+  // Move library item from index to targetIdx (supports ▲/▼, Top, Bottom, drag, and direct # jump)
+  function moveLibraryItemTo(fromIdx, toIdx, options = {}) {
     if (fromIdx < 0 || fromIdx >= state.reads.length) return;
     const clampedTarget = Math.max(0, Math.min(state.reads.length - 1, toIdx));
     if (fromIdx === clampedTarget) return;
@@ -1332,12 +1553,12 @@
     saveLibraryToCache();
     updateLibraryUI();
     updateNavUI();
-    debouncedSyncLibrary();
+    scheduleLibrarySync({ immediate: !!options.immediateSync });
   }
 
   // Move library item manually, one position at a time
   function moveLibraryItem(index, delta) {
-    moveLibraryItemTo(index, index + delta);
+    moveLibraryItemTo(index, index + delta, { immediateSync: false });
   }
 
   // Update page order within a read on GitHub
@@ -1361,7 +1582,7 @@
         pages: orderedFilenames.map((fn, idx) => ({ filename: fn, order: idx + 1 }))
       };
 
-      const manifestBase64 = btoa(unescape(encodeURIComponent(JSON.stringify(manifest, null, 2))));
+      const manifestBase64 = utf8ToBase64(JSON.stringify(manifest, null, 2));
       const body = {
         message: `Update page order for ${manifest.title}`,
         content: manifestBase64,
@@ -1413,8 +1634,26 @@
     }
   }
 
+  function makeUniquePaddedFilename(rawName, usedNames) {
+    let candidate = padFilenameNumbers(rawName, 4);
+    if (!usedNames.has(candidate.toLowerCase())) {
+      usedNames.add(candidate.toLowerCase());
+      return candidate;
+    }
+    const dotIdx = candidate.lastIndexOf('.');
+    const stem = dotIdx > 0 ? candidate.slice(0, dotIdx) : candidate;
+    const ext = dotIdx > 0 ? candidate.slice(dotIdx) : '';
+    let counter = 2;
+    while (usedNames.has(`${stem}_${String(counter).padStart(2, '0')}${ext}`.toLowerCase())) {
+      counter++;
+    }
+    const unique = `${stem}_${String(counter).padStart(2, '0')}${ext}`;
+    usedNames.add(unique.toLowerCase());
+    return unique;
+  }
+
   async function unpackZipArchive(file) {
-    showLoading(true, `Unpacking ${file.name}...`, 20, 'Reading archive entries');
+    showLoading(true, `Unpacking ${file.name}...`, 15, 'Reading archive entries');
 
     try {
       const zip = new JSZip();
@@ -1434,7 +1673,7 @@
         }
         const ext = basename.split('.').pop().toLowerCase();
         if (IMAGE_EXTS.has(ext)) {
-          entries.push({ entry, basename });
+          entries.push({ entry, basename, cleanPath });
         }
       });
 
@@ -1442,8 +1681,10 @@
         throw new Error('No valid images (JPG, PNG, WEBP, etc.) found in archive.');
       }
 
-      entries.sort((a, b) => naturalCompare(a.basename, b.basename));
+      // Sort by full relative path with multi-segment natural sort (handles nested chapter folders too)
+      entries.sort((a, b) => naturalCompare(a.cleanPath, b.cleanPath));
 
+      const usedNames = new Set();
       const pages = [];
       for (let i = 0; i < entries.length; i++) {
         const { entry, basename } = entries[i];
@@ -1456,9 +1697,11 @@
           if (buffer && buffer.byteLength > 10) {
             const blob = new Blob([buffer], { type: mime });
             const url = URL.createObjectURL(blob);
+            // Zero-pad filename so GitHub folders & all file viewers sort 0001..0020..0199..0201 naturally
+            const storageName = makeUniquePaddedFilename(basename, usedNames);
             pages.push({
               index: pages.length + 1,
-              filename: basename,
+              filename: storageName,
               url: url,
               blob: blob,
               size: blob.size,
@@ -1471,8 +1714,8 @@
           console.warn(`Skipping unreadable entry ${basename}:`, e);
         }
 
-        // Non-blocking yield so browser UI remains responsive on 50-100+ pages
-        if (i % 3 === 0) {
+        // Non-blocking yield so browser UI remains responsive on 50-300+ pages
+        if (i % 4 === 0) {
           await sleep(5);
         }
       }
@@ -1507,7 +1750,7 @@
         } catch (ghErr) {
           console.error('GitHub save error:', ghErr);
           const msg = getErrorMessage(ghErr);
-          alert(`"${newRead.title}" loaded into reader successfully! Cloud sync to GitHub encountered an issue: ${msg}. You can retry or click "Resume Missing Pages" from the library.`);
+          alert(`"${newRead.title}" loaded into reader successfully! Cloud sync to GitHub encountered an issue: ${msg}. Progress was checkpointed — click "↻ Resume" in the library to finish remaining pages.`);
         }
       }
     } catch (err) {
@@ -1522,11 +1765,13 @@
 
     files.sort((a, b) => naturalCompare(a.name, b.name));
 
+    const usedNames = new Set();
     const pages = files.map((file, idx) => {
       const mime = file.type || getMimeType(file.name);
+      const storageName = makeUniquePaddedFilename(file.name, usedNames);
       return {
         index: idx + 1,
-        filename: file.name,
+        filename: storageName,
         url: URL.createObjectURL(file),
         blob: file,
         size: file.size,
@@ -1563,7 +1808,7 @@
       } catch (ghErr) {
         console.error('GitHub save error:', ghErr);
         const msg = getErrorMessage(ghErr);
-        alert(`"${newRead.title}" loaded into reader successfully! Cloud sync to GitHub encountered an issue: ${msg}. You can retry or click "Resume Missing Pages" from the library.`);
+        alert(`"${newRead.title}" loaded into reader successfully! Cloud sync to GitHub encountered an issue: ${msg}. Progress was checkpointed — click "↻ Resume" in the library to finish remaining pages.`);
       }
     }
   }
@@ -1597,18 +1842,20 @@
   }
 
   // --- READING & STRIP RENDERING ---
-  function loadRead(index) {
+  function loadRead(index, options = {}) {
     if (index < 0 || index >= state.reads.length) return;
     state.activeReadIndex = index;
     state.currentRead = state.reads[index];
 
+    saveReadingProgress(state.currentRead.id, null);
+
     if (state.isEditing) exitEditMode();
 
-    renderActiveRead();
+    renderActiveRead(options);
     updateNavUI();
   }
 
-  function renderActiveRead() {
+  function renderActiveRead(options = {}) {
     const read = state.currentRead;
     if (!read) return;
 
@@ -1727,13 +1974,27 @@
     });
 
     el.stripContainer.appendChild(fragment);
+
+    if (options.restorePage) {
+      const savedPage = getSavedPageForRead(read.id);
+      if (savedPage > 1 && savedPage <= read.pages.length) {
+        const targetEl = el.stripContainer.querySelector(`.strip-page[data-page-index="${savedPage}"]`);
+        if (targetEl) {
+          requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'auto', block: 'start' }));
+          updateTelemetry(savedPage);
+          return;
+        }
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
+    updateTelemetry(1);
   }
 
   function updateTelemetry(pageNum) {
     if (!state.currentRead) return;
     el.telemPage.textContent = String(pageNum).padStart(2, '0');
     el.telemTotal.textContent = String(state.currentRead.pages.length).padStart(2, '0');
+    saveReadingProgress(state.currentRead.id, pageNum);
   }
 
   function setupScrollMonitoring() {
@@ -1907,23 +2168,27 @@
       await updateManifestOnGitHub(state.currentRead.id, state.currentRead.pages.map(p => p.filename));
     }
     saveLibraryToCache();
-    debouncedSyncLibrary();
+    scheduleLibrarySync({ immediate: true });
 
     exitEditMode();
   }
 
-  // --- LIBRARY MODAL (WITH EFFORTLESS REORDERING, PLAYLISTS & DELETE) ---
+  // --- LIBRARY MODAL (WITH EFFORTLESS REORDERING, SEARCH, PLAYLISTS & DELETE) ---
   function updateLibraryUI() {
-    const visibleReads = getVisibleReads();
+    const visibleReads = getFilteredLibraryReads();
     el.libraryCount.textContent = visibleReads.length;
     el.libraryGrid.innerHTML = '';
 
     if (visibleReads.length === 0) {
       const emptyMsg = document.createElement('div');
       emptyMsg.className = 'library-empty-msg';
-      emptyMsg.textContent = state.activePlaylistId === 'all'
-        ? 'No reads in library yet. Drop a ZIP or images to get started.'
-        : 'No reads in this playlist yet. Click "Playlists" on any read in "All" to assign it here.';
+      if ((state.librarySearch || '').trim()) {
+        emptyMsg.textContent = `No reads match "${state.librarySearch.trim()}".`;
+      } else {
+        emptyMsg.textContent = state.activePlaylistId === 'all'
+          ? 'No reads in library yet. Drop a ZIP or images to get started.'
+          : 'No reads in this playlist yet. Click "+ List" on any read in "All" to assign it here.';
+      }
       el.libraryGrid.appendChild(emptyMsg);
       return;
     }
@@ -1976,7 +2241,7 @@
         </div>
       `;
 
-      // Click position number (#) to type target position directly
+      // Click position number (#) to type target position directly (syncs immediately to GitHub!)
       const orderNumEl = card.querySelector('.library-order-num');
       orderNumEl.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1997,7 +2262,7 @@
           committed = true;
           const val = parseInt(input.value, 10);
           if (!isNaN(val) && val >= 1 && val <= state.reads.length && val - 1 !== idx) {
-            moveLibraryItemTo(idx, val - 1);
+            moveLibraryItemTo(idx, val - 1, { immediateSync: true });
           } else {
             updateLibraryUI();
           }
@@ -2019,11 +2284,11 @@
       // Top / Bottom / Up / Down manual button moves
       card.querySelector('.btn-lib-top').addEventListener('click', (e) => {
         e.stopPropagation();
-        moveLibraryItemTo(idx, 0);
+        moveLibraryItemTo(idx, 0, { immediateSync: true });
       });
       card.querySelector('.btn-lib-bottom').addEventListener('click', (e) => {
         e.stopPropagation();
-        moveLibraryItemTo(idx, state.reads.length - 1);
+        moveLibraryItemTo(idx, state.reads.length - 1, { immediateSync: true });
       });
       card.querySelector('.btn-lib-up').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2148,7 +2413,7 @@
     e.stopPropagation();
     const dest = parseInt(this.dataset.index, 10);
     if (state.dragLibIndex !== null && state.dragLibIndex !== dest) {
-      moveLibraryItemTo(state.dragLibIndex, dest);
+      moveLibraryItemTo(state.dragLibIndex, dest, { immediateSync: true });
     }
   }
   function handleLibDragEnd() {
@@ -2171,42 +2436,51 @@
     if (!confirm(confirmMsg)) return;
 
     if (read.isGitHub && state.ghConnected) {
-      showLoading(true, `Deleting "${read.title}" from GitHub...`, 20, 'Removing repository files');
+      showLoading(true, `Deleting "${read.title}" from GitHub...`, 30, 'Removing folder in 1 atomic commit');
       try {
         const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
+        const repo = state.ghConfig.repo.trim();
+        const branch = state.ghConfig.branch.trim() || 'main';
         const folderPath = `${cleanPath}/${read.id}`;
 
-        const files = await ghRequest(`/repos/${state.ghConfig.repo}/contents/${folderPath}?ref=${state.ghConfig.branch}`).catch(() => []);
+        const files = await ghRequest(`/repos/${repo}/contents/${ghPath(cleanPath, read.id)}?ref=${encodeURIComponent(branch)}`).catch(() => []);
 
-        for (let i = 0; i < files.length; i++) {
-          const f = files[i];
-          const pct = Math.round(((i + 1) / files.length) * 90);
-          updateLoading(`Deleting ${f.name}...`, pct, `${i + 1} / ${files.length}`);
-          const fileEndpoint = `/repos/${state.ghConfig.repo}/contents/${ghPath(...f.path.split('/'))}`;
-          await ghRequest(fileEndpoint, {
-            method: 'DELETE',
-            body: JSON.stringify({
-              message: `Delete ${read.title} - ${f.name}`,
-              sha: f.sha,
-              branch: state.ghConfig.branch
-            })
-          });
-        }
+        // Remove from local array first so metadata blobs reflect deletion
+        state.reads.splice(idx, 1);
+
+        const treeItems = Array.isArray(files)
+          ? files.filter(f => f.type === 'file').map(f => ({
+              path: f.path,
+              mode: '100644',
+              type: 'blob',
+              sha: null
+            }))
+          : [];
+
+        const { orderBlob, indexBlob } = await createLibraryMetadataBlobs(repo);
+        treeItems.push(
+          { path: `${cleanPath}/library_order.json`, mode: '100644', type: 'blob', sha: orderBlob.sha },
+          { path: `${cleanPath}/library_index.json`, mode: '100644', type: 'blob', sha: indexBlob.sha }
+        );
+
+        updateLoading(`Committing deletion of "${read.title}"...`, 80, `${treeItems.length} entries`);
+        await commitTreeToBranch(repo, branch, treeItems, `Delete ${read.title}`);
+        showLoading(false);
       } catch (err) {
+        // Restore read in state if GitHub delete failed
+        state.reads.splice(idx, 0, read);
         showLoading(false);
         alert(`Error deleting from GitHub: ${getErrorMessage(err)}`);
         return;
       }
-      showLoading(false);
     } else {
       if (read.pages) {
         read.pages.forEach(p => {
           if (p.url && p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
         });
       }
+      state.reads.splice(idx, 1);
     }
-
-    state.reads.splice(idx, 1);
 
     if (state.activeReadIndex === idx) {
       if (state.reads.length > 0) {
@@ -2224,7 +2498,11 @@
     renderPlaylistTabs();
     updateLibraryUI();
     updateNavUI();
-    debouncedSyncLibrary();
+    if (!read.isGitHub && state.ghConnected) {
+      scheduleLibrarySync({ immediate: true });
+    } else {
+      setSyncStatusText('✓ Saved to GitHub', 'synced');
+    }
   }
 
   async function renameRead(idx) {
@@ -2248,7 +2526,7 @@
 
     saveLibraryToCache();
     updateLibraryUI();
-    debouncedSyncLibrary();
+    scheduleLibrarySync({ immediate: true });
   }
 
   // --- SAMPLE READ GENERATOR ---
@@ -2603,7 +2881,7 @@
     targetPage.url = URL.createObjectURL(file);
     targetPage.blob = file;
     targetPage.size = file.size;
-    targetPage.filename = file.name;
+    targetPage.filename = padFilenameNumbers(file.name, 4);
     targetPage.isModified = true;
     targetPage.sha = null;
 
@@ -2614,11 +2892,12 @@
   function handleEditorAppendFiles(fileList) {
     if (!fileList || fileList.length === 0) return;
     const files = Array.from(fileList).sort((a, b) => naturalCompare(a.name, b.name));
+    const usedNames = new Set(editorState.pages.map(p => (p.filename || '').toLowerCase()));
     files.forEach(file => {
       editorState.pages.push({
         id: 'p_app_' + Math.random().toString(36).substr(2, 6),
         index: editorState.pages.length + 1,
-        filename: file.name,
+        filename: makeUniquePaddedFilename(file.name, usedNames),
         url: URL.createObjectURL(file),
         blob: file,
         size: file.size,
@@ -2677,11 +2956,11 @@
             }
             const entryExt = basename.split('.').pop().toLowerCase();
             if (IMAGE_EXTS.has(entryExt)) {
-              entries.push({ entry, basename });
+              entries.push({ entry, basename, cleanPath });
             }
           });
 
-          entries.sort((a, b) => naturalCompare(a.basename, b.basename));
+          entries.sort((a, b) => naturalCompare(a.cleanPath, b.cleanPath));
 
           for (let i = 0; i < entries.length; i++) {
             const { entry, basename } = entries[i];
@@ -2700,13 +2979,25 @@
         }
       }
 
-      const existingMap = new Map();
-      editorState.pages.forEach((p, idx) => existingMap.set(p.filename, { p, idx }));
+      // Match by exact filename OR canonical unpadded key (matches both legacy "20.jpg" and padded "0020.jpg")
+      const existingByExact = new Map();
+      const existingByKey = new Map();
+      const usedNames = new Set();
+      editorState.pages.forEach((p, idx) => {
+        existingByExact.set(p.filename.toLowerCase(), { p, idx });
+        existingByKey.set(normalizeFilenameKey(p.filename), { p, idx });
+        usedNames.add(p.filename.toLowerCase());
+      });
 
       let addedCount = 0;
       let filledCount = 0;
       candidatePages.forEach(cand => {
-        const existing = existingMap.get(cand.filename);
+        const paddedName = padFilenameNumbers(cand.filename, 4);
+        const existing =
+          existingByExact.get(cand.filename.toLowerCase()) ||
+          existingByExact.get(paddedName.toLowerCase()) ||
+          existingByKey.get(normalizeFilenameKey(cand.filename));
+
         if (existing) {
           if (!existing.p.sha) {
             existing.p.blob = cand.blob;
@@ -2716,10 +3007,11 @@
             filledCount++;
           }
         } else {
+          const storageName = makeUniquePaddedFilename(cand.filename, usedNames);
           editorState.pages.push({
             id: 'p_res_' + Math.random().toString(36).substr(2, 6),
             index: editorState.pages.length + 1,
-            filename: cand.filename,
+            filename: storageName,
             url: URL.createObjectURL(cand.blob),
             blob: cand.blob,
             size: cand.size,
@@ -2776,11 +3068,11 @@
             }
             const entryExt = basename.split('.').pop().toLowerCase();
             if (IMAGE_EXTS.has(entryExt)) {
-              entries.push({ entry, basename });
+              entries.push({ entry, basename, cleanPath });
             }
           });
 
-          entries.sort((a, b) => naturalCompare(a.basename, b.basename));
+          entries.sort((a, b) => naturalCompare(a.cleanPath, b.cleanPath));
 
           for (let i = 0; i < entries.length; i++) {
             const { entry, basename } = entries[i];
@@ -2794,7 +3086,7 @@
                 const blob = new Blob([buffer], { type: mime });
                 editorState.replacementTray.push({
                   id: 'tray_' + Math.random().toString(36).substr(2, 6),
-                  filename: basename,
+                  filename: padFilenameNumbers(basename, 4),
                   url: URL.createObjectURL(blob),
                   blob: blob,
                   size: blob.size,
@@ -2805,13 +3097,13 @@
               console.warn('Skipping entry:', basename, entryErr);
             }
 
-            if (i % 3 === 0) await sleep(5);
+            if (i % 4 === 0) await sleep(5);
           }
         } else if (IMAGE_EXTS.has(ext)) {
           const mime = file.type || getMimeType(file.name);
           editorState.replacementTray.push({
             id: 'tray_' + Math.random().toString(36).substr(2, 6),
-            filename: file.name,
+            filename: padFilenameNumbers(file.name, 4),
             url: URL.createObjectURL(file),
             blob: file,
             size: file.size,
@@ -2820,6 +3112,7 @@
         }
       }
 
+      editorState.replacementTray.sort((a, b) => naturalCompare(a.filename, b.filename));
       showLoading(false);
       renderReplacementTray();
     } catch (err) {
@@ -2836,48 +3129,78 @@
     let remainingFailed = [];
 
     if (hasGitHub) {
+      state.isUploading = true;
+      state.ghAdaptiveDelayMs = 260;
       showLoading(true, `Saving changes to GitHub for "${targetRead.title}"...`, 10, 'Uploading modified pages...');
       const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
       const repo = state.ghConfig.repo.trim();
       const branch = state.ghConfig.branch.trim() || 'main';
+      const BATCH_SIZE = 35;
 
       try {
-        // 1. Concurrently upload any newly added or modified page blobs (Pass 1)
+        // 1. Upload newly added or modified page blobs in checkpointed batches of 35
         const pagesToUpload = editorState.pages.filter(p => p.blob && (!p.sha || p.isModified));
-        if (pagesToUpload.length > 0) {
-          const pass1 = await uploadBlobsConcurrently(
-            pagesToUpload,
-            repo,
-            4,
-            (curr, total, fn) => {
-              const pct = Math.round((curr / total) * 55) + 10;
-              updateLoading(`Uploading pages: ${curr} of ${total}...`, pct, fn);
-            }
-          );
+        const previousPages = targetRead.pages || [];
 
-          // Pass 2 retry for any failed pages
-          remainingFailed = pass1.failedPages || [];
-          if (remainingFailed.length > 0) {
-            updateLoading(`2nd-pass retry for ${remainingFailed.length} failed page(s)...`, 68, 'Recovering...');
-            await sleep(2000);
-            const pass2 = await uploadBlobsConcurrently(
-              remainingFailed,
+        if (pagesToUpload.length > 0) {
+          const batches = [];
+          for (let i = 0; i < pagesToUpload.length; i += BATCH_SIZE) {
+            batches.push(pagesToUpload.slice(i, i + BATCH_SIZE));
+          }
+
+          let uploadedSoFar = 0;
+          for (let b = 0; b < batches.length; b++) {
+            const batch = batches[b];
+            const batchLabel = batches.length > 1 ? `Batch ${b + 1}/${batches.length} • ` : '';
+
+            const pass1 = await uploadBlobsConcurrently(
+              batch,
               repo,
               2,
-              (curr, total, fn) => {
-                updateLoading(`2nd-pass retry: ${curr} of ${total}...`, 70, fn);
+              (curr, batchTotal, fn) => {
+                const pct = Math.round(((uploadedSoFar + curr) / pagesToUpload.length) * 65) + 10;
+                updateLoading(`${batchLabel}Uploading pages: ${uploadedSoFar + curr} of ${pagesToUpload.length}...`, pct, fn);
               }
             );
-            remainingFailed = pass2.failedPages || [];
+
+            let batchFailed = pass1.failedPages || [];
+            if (batchFailed.length > 0) {
+              updateLoading(`${batchLabel}2nd-pass retry for ${batchFailed.length} failed page(s)...`, null, 'Recovering...');
+              await sleep(2500);
+              const pass2 = await uploadBlobsConcurrently(
+                batchFailed,
+                repo,
+                1,
+                (curr, total, fn) => {
+                  updateLoading(`${batchLabel}2nd-pass retry: ${curr} of ${total}...`, null, fn);
+                }
+              );
+              batchFailed = pass2.failedPages || [];
+            }
+
+            remainingFailed = remainingFailed.concat(batchFailed);
+            uploadedSoFar += batch.filter(p => p.sha).length;
+
+            // Checkpoint intermediate batch if there are multiple batches
+            if (batches.length > 1 && b < batches.length - 1) {
+              const batchItems = batch.filter(p => p.sha).map(p => ({
+                path: `${cleanPath}/${targetRead.id}/${p.filename}`,
+                mode: '100644',
+                type: 'blob',
+                sha: p.sha
+              }));
+              if (batchItems.length > 0) {
+                updateLoading(`${batchLabel}Saving checkpoint to GitHub...`, null, 'Committing batch');
+                await commitTreeToBranch(repo, branch, batchItems, `Update ${targetRead.title} (batch ${b + 1}/${batches.length})`);
+                batch.filter(p => p.sha).forEach(p => { p.blob = null; });
+                await sleep(1500);
+              }
+            }
           }
         }
 
-        // 2. Fetch current branch head and base tree
-        updateLoading('Fetching repository branch state...', 75, branch);
-        const { commitSha, treeSha } = await getBranchHeadAndTree(repo, branch);
-
-        // 3. Prepare updated manifest blob
-        updateLoading('Creating manifest blob...', 82, 'manifest.json');
+        // 2. Prepare updated manifest & library_index blobs
+        updateLoading('Creating manifest & index blobs...', 82, 'manifest.json');
         targetRead.updatedAt = Date.now();
         const manifest = {
           title: targetRead.title,
@@ -2886,33 +3209,26 @@
           playlists: Array.isArray(targetRead.playlists) ? targetRead.playlists : [],
           pages: editorState.pages.map((p, idx) => ({ filename: p.filename, order: idx + 1 }))
         };
-        const manifestStr = JSON.stringify(manifest, null, 2);
-        const manifestBase64 = btoa(unescape(encodeURIComponent(manifestStr)));
         const manifestBlob = await ghRequest(`/repos/${repo}/git/blobs`, {
           method: 'POST',
-          body: JSON.stringify({ content: manifestBase64, encoding: 'base64' })
+          body: JSON.stringify({ content: utf8ToBase64(JSON.stringify(manifest, null, 2)), encoding: 'base64' })
         });
 
         // Apply updated pages before building library_index.json
-        const previousPages = targetRead.pages || [];
         targetRead.pages = editorState.pages.map((p, idx) => ({
           index: idx + 1,
           filename: p.filename,
           url: p.url,
-          blob: p.blob || null,
+          blob: p.sha ? null : (p.blob || null),
           size: p.size || 0,
           sha: p.sha || null
         }));
         targetRead.pageCount = targetRead.pages.length;
         targetRead.hasMissingPages = remainingFailed.length > 0;
 
-        const indexStr = JSON.stringify(buildLibraryIndexPayload(), null, 2);
-        const indexBlob = await ghRequest(`/repos/${repo}/git/blobs`, {
-          method: 'POST',
-          body: JSON.stringify({ content: btoa(unescape(encodeURIComponent(indexStr))), encoding: 'base64' })
-        });
+        const { orderBlob, indexBlob } = await createLibraryMetadataBlobs(repo);
 
-        // 4. Build Git Tree items
+        // 3. Build Git Tree items
         const treeItems = [];
         editorState.pages.forEach(p => {
           if (p.sha) {
@@ -2935,54 +3251,22 @@
             });
           }
         });
-        treeItems.push({
-          path: `${cleanPath}/${targetRead.id}/manifest.json`,
-          mode: '100644',
-          type: 'blob',
-          sha: manifestBlob.sha
-        });
-        treeItems.push({
-          path: `${cleanPath}/library_index.json`,
-          mode: '100644',
-          type: 'blob',
-          sha: indexBlob.sha
-        });
+        treeItems.push(
+          { path: `${cleanPath}/${targetRead.id}/manifest.json`, mode: '100644', type: 'blob', sha: manifestBlob.sha },
+          { path: `${cleanPath}/library_order.json`, mode: '100644', type: 'blob', sha: orderBlob.sha },
+          { path: `${cleanPath}/library_index.json`, mode: '100644', type: 'blob', sha: indexBlob.sha }
+        );
 
-        // 5. Create Git Tree
-        updateLoading('Creating Git tree on GitHub...', 90, `${treeItems.length} entries`);
-        const newTree = await ghRequest(`/repos/${repo}/git/trees`, {
-          method: 'POST',
-          body: JSON.stringify({
-            base_tree: treeSha,
-            tree: treeItems
-          })
-        });
-
-        // 6. Create Commit
-        updateLoading('Creating single Git commit...', 95, '1 commit for all updates');
-        const newCommit = await ghRequest(`/repos/${repo}/git/commits`, {
-          method: 'POST',
-          body: JSON.stringify({
-            message: `Update ${targetRead.title} (${editorState.pages.length} pages)`,
-            tree: newTree.sha,
-            parents: [commitSha]
-          })
-        });
-
-        // 7. Update branch ref
-        updateLoading('Updating branch reference...', 98, branch);
-        await ghRequest(`/repos/${repo}/git/refs/heads/${branch}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            sha: newCommit.sha,
-            force: false
-          })
-        });
-
+        // 4. Commit atomically with conflict retry
+        updateLoading('Committing updates to GitHub...', 92, `${treeItems.length} entries`);
+        await commitTreeToBranch(repo, branch, treeItems, `Update ${targetRead.title} (${editorState.pages.length} pages)`);
+        setSyncStatusText('✓ Saved to GitHub', 'synced');
       } catch (ghErr) {
         showLoading(false);
         alert('Encountered issue while saving to GitHub: ' + getErrorMessage(ghErr));
         return;
+      } finally {
+        state.isUploading = false;
       }
     } else {
       targetRead.pages = editorState.pages.map((p, idx) => ({
@@ -3041,7 +3325,7 @@
       el.btnFooterDelete.addEventListener('click', () => deleteRead(state.activeReadIndex));
     }
 
-    // Library, Playlists & Sort Presets
+    // Library, Playlists, Search & Sort Presets
     el.btnOpenShelf.addEventListener('click', () => {
       renderPlaylistTabs();
       updateSortPresetUI();
@@ -3051,6 +3335,19 @@
     el.btnLibrarySync.addEventListener('click', () => syncReadsFromGitHub({ silent: false }));
     if (el.btnNewPlaylist) {
       el.btnNewPlaylist.addEventListener('click', createPlaylist);
+    }
+    if (el.inputLibrarySearch) {
+      el.inputLibrarySearch.addEventListener('input', (e) => {
+        state.librarySearch = e.target.value || '';
+        updateLibraryUI();
+      });
+    }
+    if (el.librarySyncStatus) {
+      el.librarySyncStatus.addEventListener('click', () => {
+        if (el.librarySyncStatus.classList.contains('is-error')) {
+          saveLibraryOrder();
+        }
+      });
     }
     document.querySelectorAll('.sort-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => applySortPreset(btn.dataset.sort));
@@ -3138,6 +3435,13 @@
 
     // Edit Order
     el.btnEditOrder.addEventListener('click', toggleEditMode);
+    if (el.btnSortPagesNatural) {
+      el.btnSortPagesNatural.addEventListener('click', () => {
+        state.stagedPages.sort((a, b) => naturalCompare(a.filename, b.filename));
+        state.hasUnsavedChanges = true;
+        renderEditCards();
+      });
+    }
     el.btnSaveOrder.addEventListener('click', saveOrder);
     el.btnResetOrder.addEventListener('click', () => {
       state.stagedPages = state.currentRead.pages.map(p => ({ ...p }));
@@ -3147,6 +3451,13 @@
     el.btnExitEdit.addEventListener('click', exitEditMode);
 
     // Read Editor Controls
+    if (el.btnEditorSortNatural) {
+      el.btnEditorSortNatural.addEventListener('click', () => {
+        editorState.pages.sort((a, b) => naturalCompare(a.filename, b.filename));
+        renderEditorPages();
+        updateEditorChangesStatus();
+      });
+    }
     if (el.btnEditorUploadZip) {
       el.btnEditorUploadZip.addEventListener('click', () => el.inputEditorZip.click());
     }
@@ -3241,7 +3552,9 @@
   function showLoading(show, title = '', percent = 0, sub = '') {
     if (show) {
       el.loadingText.textContent = title;
-      el.progressBar.style.width = `${percent}%`;
+      if (percent !== null && percent !== undefined) {
+        el.progressBar.style.width = `${percent}%`;
+      }
       el.loadingSub.textContent = sub;
       el.loadingOverlay.classList.remove('hidden');
     } else {
@@ -3250,9 +3563,11 @@
   }
 
   function updateLoading(title, percent, sub) {
-    el.loadingText.textContent = title;
-    el.progressBar.style.width = `${percent}%`;
-    el.loadingSub.textContent = sub;
+    if (title !== null && title !== undefined) el.loadingText.textContent = title;
+    if (percent !== null && percent !== undefined) {
+      el.progressBar.style.width = `${percent}%`;
+    }
+    if (sub !== null && sub !== undefined) el.loadingSub.textContent = sub;
   }
 
   if (document.readyState === 'loading') {
