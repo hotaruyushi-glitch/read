@@ -2,9 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
   <title>Strip Reader — Minimalist Image & Archive Viewer</title>
-  <meta name="description" content="Minimalist image strip reader. Unpacks ZIP, RAR, and images into continuous long strips with GitHub repository cloud storage and page reordering.">
+  <meta name="description" content="Minimalist image strip & page reader. Unpacks ZIP, RAR, and images with GitHub cloud storage, full-screen mode, pinch zoom, and collections.">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -35,8 +40,17 @@
         <span id="telem-page">01</span> / <span id="telem-total">00</span>
       </div>
 
+      <!-- Read Mode Toggle (Strip vs Single Page) -->
+      <button id="btn-read-mode" class="btn hidden" title="Switch between Strip and Page reading mode (Key: M)">Mode: Strip</button>
+
+      <!-- Random Read Picker -->
+      <button id="btn-random-read" class="btn desktop-only" title="Pick a random title from library (Key: R)">Random</button>
+
+      <!-- True Fullscreen Toggle -->
+      <button id="btn-fullscreen" class="btn hidden" title="Full Screen Read — hides all bars (Key: F)">⛶ Full</button>
+
       <!-- Controls -->
-      <button id="btn-edit-order" class="btn hidden">Edit Order</button>
+      <button id="btn-edit-order" class="btn desktop-only hidden">Edit Order</button>
 
       <!-- Width Selector (Fit Phone, Full, Standards, Custom) -->
       <select id="select-width" class="select-btn" title="Adjust strip width">
@@ -52,15 +66,31 @@
 
       <button id="btn-open-settings" class="btn desktop-only">GitHub Settings</button>
       <button id="btn-upload-more" class="btn btn-primary desktop-only">+ Upload</button>
-      <button id="btn-toggle-menu" class="btn" title="Hide menu bar (Key: H)">Hide Bar</button>
+      <button id="btn-toggle-menu" class="btn desktop-only" title="Hide menu bar (Key: H)">Hide Bar</button>
       <button id="btn-more-menu" class="btn btn-more mobile-only" title="More options">⋯</button>
     </div>
   </header>
 
-  <!-- FLOATING REVEAL BUTTON (Visible when menu bar is hidden) -->
+  <!-- FLOATING REVEAL BUTTON (Visible when menu bar is hidden, non-fullscreen) -->
   <button id="btn-reveal-menu" class="reveal-menu-btn hidden" title="Show Menu Bar (Key: H)">
     ☰ Menu
   </button>
+
+  <!-- FULLSCREEN READING HUD (Hidden by default; tap center of screen to toggle) -->
+  <div id="fullscreen-hud" class="fullscreen-hud hidden">
+    <div class="fs-hud-top">
+      <div class="fs-hud-title-wrap">
+        <span id="fs-hud-title" class="fs-hud-title">Archive</span>
+        <span id="fs-hud-page" class="fs-hud-page">01 / 00</span>
+      </div>
+      <div class="fs-hud-actions">
+        <button id="btn-fs-mode" class="btn btn-small">Strip / Page</button>
+        <button id="btn-fs-random" class="btn btn-small">Random</button>
+        <button id="btn-fs-library" class="btn btn-small">Library</button>
+        <button id="btn-fs-exit" class="btn btn-small btn-primary">✕ Exit Full</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MANUAL WIDTH SLIDER BAR (Appears when Custom Slider is active or via menu) -->
   <div id="width-slider-bar" class="width-slider-bar hidden">
@@ -74,6 +104,10 @@
 
   <!-- MOBILE OVERFLOW DROPDOWN -->
   <div id="mobile-menu-dropdown" class="mobile-menu-dropdown hidden">
+    <button id="btn-mobile-fullscreen" class="menu-item hidden">⛶ Full Screen Read</button>
+    <button id="btn-mobile-read-mode" class="menu-item hidden">📖 Mode: Strip → Page</button>
+    <button id="btn-mobile-random" class="menu-item">🎲 Random Title</button>
+    <button id="btn-mobile-collections" class="menu-item">📂 Collections</button>
     <button id="btn-mobile-edit" class="menu-item hidden">✏️ Edit Page Order</button>
     <button id="btn-mobile-slider" class="menu-item">📏 Custom Width Slider</button>
     <button id="btn-mobile-settings" class="menu-item">⚙️ GitHub Settings</button>
@@ -92,7 +126,7 @@
       <div class="drop-card">
         <h1 class="drop-heading">Strip Reader</h1>
         <p class="drop-desc">
-          Drop any <strong>ZIP, RAR, CBZ</strong> archive or a batch of <strong>images</strong> to read as a seamless continuous strip.
+          Drop any <strong>ZIP, RAR, CBZ</strong> archive or a batch of <strong>images</strong> to read as a continuous strip or single-page viewer.
         </p>
 
         <div class="drop-actions">
@@ -153,14 +187,34 @@
         </div>
 
         <!-- End of Read Footer -->
-        <div class="reader-footer">
+        <div class="reader-footer" id="reader-footer">
           <div class="footer-msg">End of Read</div>
           <div class="footer-btns">
             <button id="btn-footer-prev" class="btn">◀ Previous Read</button>
             <button id="btn-footer-top" class="btn">↑ Top</button>
+            <button id="btn-footer-random" class="btn">Random</button>
             <button id="btn-footer-edit" class="btn">✏️ Edit / Replace Images</button>
             <button id="btn-footer-next" class="btn btn-primary">Next Read ▶</button>
             <button id="btn-footer-delete" class="btn btn-danger">Delete Read</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SINGLE-PAGE READER STAGE (Click/Tap right = +1, left = -1, pinch to zoom, NO < > buttons) -->
+      <div id="page-reader-stage" class="page-reader-stage hidden">
+        <div id="page-zoom-canvas" class="page-zoom-canvas">
+          <img id="page-reader-img" class="page-reader-img" alt="Page" draggable="false">
+        </div>
+        <div id="page-reader-indicator" class="page-reader-indicator">01 / 00</div>
+
+        <!-- End-of-Read Card in Page Mode (shown only when advancing past last page) -->
+        <div id="page-end-card" class="page-end-card hidden">
+          <div class="footer-msg">End of Read</div>
+          <div class="footer-btns">
+            <button id="btn-page-end-back" class="btn">← Back to Last Page</button>
+            <button id="btn-page-end-prev" class="btn">◀ Previous Read</button>
+            <button id="btn-page-end-random" class="btn">Random</button>
+            <button id="btn-page-end-next" class="btn btn-primary">Next Read ▶</button>
           </div>
         </div>
       </div>
@@ -220,17 +274,23 @@
       <div class="modal-header">
         <div class="modal-header-titles">
           <h2>Library (<span id="library-count">0</span> Reads)</h2>
-          <span class="modal-sub">Click # to jump, use ▲/▼/⤒/⤓ or drag to reorder, filter by playlist</span>
+          <span class="modal-sub">Click # to jump, use ▲/▼/⤒/⤓ or drag to reorder</span>
         </div>
         <button class="modal-close" data-close="modal-library">✕</button>
       </div>
       <div class="modal-body">
-        <!-- Playlist Tabs Bar -->
-        <div class="library-playlist-bar">
-          <div id="library-playlist-tabs" class="playlist-tabs">
-            <!-- Playlist tabs rendered dynamically -->
+        <!-- Collection / Playlist Selector Button Bar (Spacious, no accidental clicks) -->
+        <div class="library-collection-bar">
+          <button id="btn-open-collections" class="btn collection-picker-btn" title="Choose or manage collection playlist">
+            <span class="collection-picker-label">Collection:</span>
+            <strong id="active-collection-label">All Reads</strong>
+            <span id="active-collection-count" class="pill">0</span>
+            <span class="collection-picker-caret">▾</span>
+          </button>
+          <div class="collection-bar-actions">
+            <button id="btn-library-random" class="btn btn-small" title="Open a random read from current collection">Random</button>
+            <button id="btn-new-playlist" class="btn btn-small" title="Create new collection">+ New</button>
           </div>
-          <button id="btn-new-playlist" class="btn btn-small btn-new-playlist" title="Create new playlist">+ Playlist</button>
         </div>
 
         <!-- Sort Presets & Search Toolbar -->
@@ -254,6 +314,50 @@
       <div class="modal-footer">
         <button id="btn-library-sync" class="btn">Sync with GitHub</button>
         <button class="btn btn-primary" data-close="modal-library">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLLECTIONS / PLAYLISTS PICKER POPUP MODAL -->
+  <div id="modal-playlists" class="modal-backdrop modal-backdrop-top hidden">
+    <div class="modal-card modal-card-collections">
+      <div class="modal-header">
+        <div class="modal-header-titles">
+          <h2>Collections / Playlists</h2>
+          <span class="modal-sub">Tap a collection to filter your library &amp; Prev/Next navigation</span>
+        </div>
+        <button class="modal-close" data-close="modal-playlists">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="playlists-popup-list" class="playlists-popup-list">
+          <!-- Spacious collection rows rendered dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-popup-new-playlist" class="btn btn-primary">+ New Collection</button>
+        <button class="btn" data-close="modal-playlists">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSIGN READ TO COLLECTIONS POPUP MODAL -->
+  <div id="modal-assign-playlists" class="modal-backdrop modal-backdrop-top hidden">
+    <div class="modal-card modal-card-collections">
+      <div class="modal-header">
+        <div class="modal-header-titles">
+          <h2 id="assign-playlist-title">Assign to Collections</h2>
+          <span class="modal-sub">Tap any collection to add or remove this read</span>
+        </div>
+        <button class="modal-close" data-close="modal-assign-playlists">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="assign-playlists-list" class="playlists-popup-list">
+          <!-- Spacious toggleable collection rows rendered dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-assign-new-playlist" class="btn">+ New Collection</button>
+        <button class="btn btn-primary" data-close="modal-assign-playlists">Done</button>
       </div>
     </div>
   </div>

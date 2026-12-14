@@ -38,6 +38,14 @@
 
     activeReadIndex: -1,
     currentRead: null,
+    readMode: localStorage.getItem('sr_read_mode') || 'strip', // 'strip' | 'page'
+    currentPageIndex: 0, // 0-based active page index
+    pageEndVisible: false,
+    isFullscreen: false,
+    fsHudVisible: false,
+    assignModalReadId: null,
+    zoom: { scale: 1, tx: 0, ty: 0 },
+
     stripWidth: localStorage.getItem('sr_strip_width') || (window.innerWidth <= 768 ? 'fit-screen' : 'fit-screen'),
     menuHidden: false,
 
@@ -222,6 +230,9 @@
     telemPage: document.getElementById('telem-page'),
     telemTotal: document.getElementById('telem-total'),
 
+    btnReadMode: document.getElementById('btn-read-mode'),
+    btnRandomRead: document.getElementById('btn-random-read'),
+    btnFullscreen: document.getElementById('btn-fullscreen'),
     btnEditOrder: document.getElementById('btn-edit-order'),
     selectWidth: document.getElementById('select-width'),
     btnOpenSettings: document.getElementById('btn-open-settings'),
@@ -231,7 +242,20 @@
     btnMoreMenu: document.getElementById('btn-more-menu'),
     mobileMenuDropdown: document.getElementById('mobile-menu-dropdown'),
 
+    // Fullscreen HUD
+    fullscreenHud: document.getElementById('fullscreen-hud'),
+    fsHudTitle: document.getElementById('fs-hud-title'),
+    fsHudPage: document.getElementById('fs-hud-page'),
+    btnFsMode: document.getElementById('btn-fs-mode'),
+    btnFsRandom: document.getElementById('btn-fs-random'),
+    btnFsLibrary: document.getElementById('btn-fs-library'),
+    btnFsExit: document.getElementById('btn-fs-exit'),
+
     // Mobile Menu Items
+    btnMobileFullscreen: document.getElementById('btn-mobile-fullscreen'),
+    btnMobileReadMode: document.getElementById('btn-mobile-read-mode'),
+    btnMobileRandom: document.getElementById('btn-mobile-random'),
+    btnMobileCollections: document.getElementById('btn-mobile-collections'),
     btnMobileEdit: document.getElementById('btn-mobile-edit'),
     btnMobileSlider: document.getElementById('btn-mobile-slider'),
     btnMobileSettings: document.getElementById('btn-mobile-settings'),
@@ -270,9 +294,21 @@
     stripContainer: document.getElementById('strip-container'),
     btnFooterPrev: document.getElementById('btn-footer-prev'),
     btnFooterTop: document.getElementById('btn-footer-top'),
+    btnFooterRandom: document.getElementById('btn-footer-random'),
     btnFooterEdit: document.getElementById('btn-footer-edit'),
     btnFooterNext: document.getElementById('btn-footer-next'),
     btnFooterDelete: document.getElementById('btn-footer-delete'),
+
+    // Single-Page Reader Stage
+    pageReaderStage: document.getElementById('page-reader-stage'),
+    pageZoomCanvas: document.getElementById('page-zoom-canvas'),
+    pageReaderImg: document.getElementById('page-reader-img'),
+    pageReaderIndicator: document.getElementById('page-reader-indicator'),
+    pageEndCard: document.getElementById('page-end-card'),
+    btnPageEndBack: document.getElementById('btn-page-end-back'),
+    btnPageEndPrev: document.getElementById('btn-page-end-prev'),
+    btnPageEndRandom: document.getElementById('btn-page-end-random'),
+    btnPageEndNext: document.getElementById('btn-page-end-next'),
 
     modalSettings: document.getElementById('modal-settings'),
     inputGhRepo: document.getElementById('input-gh-repo'),
@@ -286,10 +322,22 @@
     libraryGrid: document.getElementById('library-grid'),
     libraryCount: document.getElementById('library-count'),
     btnLibrarySync: document.getElementById('btn-library-sync'),
-    libraryPlaylistTabs: document.getElementById('library-playlist-tabs'),
+    btnOpenCollections: document.getElementById('btn-open-collections'),
+    activeCollectionLabel: document.getElementById('active-collection-label'),
+    activeCollectionCount: document.getElementById('active-collection-count'),
+    btnLibraryRandom: document.getElementById('btn-library-random'),
     btnNewPlaylist: document.getElementById('btn-new-playlist'),
     inputLibrarySearch: document.getElementById('input-library-search'),
     librarySyncStatus: document.getElementById('library-sync-status'),
+
+    // Collections & Assign Popups
+    modalPlaylists: document.getElementById('modal-playlists'),
+    playlistsPopupList: document.getElementById('playlists-popup-list'),
+    btnPopupNewPlaylist: document.getElementById('btn-popup-new-playlist'),
+    modalAssignPlaylists: document.getElementById('modal-assign-playlists'),
+    assignPlaylistTitle: document.getElementById('assign-playlist-title'),
+    assignPlaylistsList: document.getElementById('assign-playlists-list'),
+    btnAssignNewPlaylist: document.getElementById('btn-assign-new-playlist'),
 
     // Read Editor & Image Replacement
     modalReadEditor: document.getElementById('modal-read-editor'),
@@ -354,6 +402,19 @@
     setupEventListeners();
     setupDropZone();
     setupScrollMonitoring();
+    setupPageReaderGestures();
+    setupStripFullscreenTap();
+    updateReadModeUI();
+
+    // Sync fullscreen state if user exits via system Back button / Escape
+    const onNativeFsChange = () => {
+      const nativeFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
+      if (!nativeFs && state.isFullscreen) {
+        exitFullscreenRead({ skipNativeExit: true });
+      }
+    };
+    document.addEventListener('fullscreenchange', onNativeFsChange);
+    document.addEventListener('webkitfullscreenchange', onNativeFsChange);
 
     // Protect against accidental reload while syncing or uploading to GitHub
     window.addEventListener('beforeunload', (e) => {
@@ -437,13 +498,468 @@
 
     if (state.menuHidden) {
       el.topBar.classList.add('bar-hidden');
-      el.btnRevealMenu.classList.remove('hidden');
+      document.body.classList.add('bar-is-hidden');
+      if (!state.isFullscreen) el.btnRevealMenu.classList.remove('hidden');
       el.widthSliderBar.classList.add('hidden');
       closeMobileDropdown();
     } else {
       el.topBar.classList.remove('bar-hidden');
+      document.body.classList.remove('bar-is-hidden');
       el.btnRevealMenu.classList.add('hidden');
     }
+  }
+
+  // --- TRUE FULL SCREEN READ MODE (HIDES ALL OS & APP BARS, PORTRAIT + LANDSCAPE) ---
+  function setFullscreenHud(show) {
+    state.fsHudVisible = !!show;
+    if (state.fsHudVisible && state.isFullscreen) {
+      el.fullscreenHud.classList.remove('hidden');
+      document.body.classList.add('fs-hud-open');
+    } else {
+      el.fullscreenHud.classList.add('hidden');
+      document.body.classList.remove('fs-hud-open');
+    }
+  }
+
+  async function enterFullscreenRead() {
+    closeMobileDropdown();
+    if (!state.currentRead) return;
+
+    state.isFullscreen = true;
+    document.body.classList.add('fullscreen-reading');
+    el.widthSliderBar.classList.add('hidden');
+    el.btnRevealMenu.classList.add('hidden');
+    setFullscreenHud(false);
+
+    // Request native OS fullscreen (hides Android/desktop status bar, battery bar, notifications, nav bar)
+    try {
+      const root = document.documentElement;
+      if (root.requestFullscreen) {
+        await root.requestFullscreen({ navigationUI: 'hide' });
+      } else if (root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+      } else if (root.mozRequestFullScreen) {
+        root.mozRequestFullScreen();
+      }
+    } catch (e) {
+      // iOS Safari non-PWA tabs fall back cleanly to pure edge-to-edge CSS fullscreen
+    }
+  }
+
+  async function exitFullscreenRead(options = {}) {
+    state.isFullscreen = false;
+    document.body.classList.remove('fullscreen-reading');
+    setFullscreenHud(false);
+
+    if (!options.skipNativeExit) {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {}
+    }
+
+    if (state.menuHidden) {
+      el.btnRevealMenu.classList.remove('hidden');
+    }
+  }
+
+  function toggleFullscreenRead() {
+    if (state.isFullscreen) exitFullscreenRead();
+    else enterFullscreenRead();
+  }
+
+  // Tap anywhere on strip during fullscreen (without scrolling) to toggle the minimal Exit HUD
+  function setupStripFullscreenTap() {
+    let startX = 0;
+    let startY = 0;
+    let moved = false;
+
+    el.stripOuter.addEventListener('touchstart', (e) => {
+      if (!state.isFullscreen || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      moved = false;
+    }, { passive: true });
+
+    el.stripOuter.addEventListener('touchmove', (e) => {
+      if (!state.isFullscreen || e.touches.length !== 1) return;
+      if (Math.abs(e.touches[0].clientX - startX) > 10 || Math.abs(e.touches[0].clientY - startY) > 10) {
+        moved = true;
+      }
+    }, { passive: true });
+
+    el.stripOuter.addEventListener('click', (e) => {
+      if (!state.isFullscreen) return;
+      if (moved) { moved = false; return; }
+      if (e.target.closest('button') || e.target.closest('.reader-footer')) return;
+      setFullscreenHud(!state.fsHudVisible);
+    });
+  }
+
+  // --- READ MODE ENGINE (STRIP MODE vs SINGLE-PAGE MODE) ---
+  function updateReadModeUI() {
+    const isPage = state.readMode === 'page';
+    if (el.btnReadMode) {
+      el.btnReadMode.textContent = isPage ? 'Mode: Page' : 'Mode: Strip';
+    }
+    if (el.btnMobileReadMode) {
+      el.btnMobileReadMode.textContent = isPage ? '📜 Mode: Page → Strip' : '📖 Mode: Strip → Page';
+    }
+    if (el.btnFsMode) {
+      el.btnFsMode.textContent = isPage ? 'Switch to Strip' : 'Switch to Page';
+    }
+    if (el.selectWidth) {
+      el.selectWidth.classList.toggle('hidden', isPage);
+    }
+    document.body.classList.toggle('page-mode-active', isPage && !!state.currentRead && !state.isEditing);
+  }
+
+  function setReadMode(mode) {
+    const targetMode = mode === 'page' ? 'page' : 'strip';
+    state.readMode = targetMode;
+    localStorage.setItem('sr_read_mode', targetMode);
+    updateReadModeUI();
+
+    if (state.currentRead && !state.isEditing) {
+      renderActiveRead({ goToPage: state.currentPageIndex + 1 });
+    }
+  }
+
+  function toggleReadMode() {
+    setReadMode(state.readMode === 'page' ? 'strip' : 'page');
+  }
+
+  // --- SINGLE-PAGE ZOOM & GESTURE ENGINE (PINCH ZOOM + PAN + TAP LEFT/RIGHT) ---
+  function applyPageZoomTransform(animate = false) {
+    if (!el.pageZoomCanvas) return;
+    el.pageZoomCanvas.style.transition = animate ? 'transform 0.18s ease-out' : 'none';
+    el.pageZoomCanvas.style.transform = `translate3d(${state.zoom.tx}px, ${state.zoom.ty}px, 0) scale(${state.zoom.scale})`;
+  }
+
+  function clampPageZoomTranslation() {
+    const s = state.zoom.scale;
+    if (s <= 1.01) {
+      state.zoom.scale = 1;
+      state.zoom.tx = 0;
+      state.zoom.ty = 0;
+      return;
+    }
+    const stageRect = el.pageReaderStage.getBoundingClientRect();
+    const imgRect = el.pageReaderImg.getBoundingClientRect();
+    // Base unscaled displayed size of the image
+    const baseW = imgRect.width / s || stageRect.width;
+    const baseH = imgRect.height / s || stageRect.height;
+    const maxX = Math.max(0, (baseW * s - stageRect.width) / 2 + 24);
+    const maxY = Math.max(0, (baseH * s - stageRect.height) / 2 + 24);
+    state.zoom.tx = Math.max(-maxX, Math.min(maxX, state.zoom.tx));
+    state.zoom.ty = Math.max(-maxY, Math.min(maxY, state.zoom.ty));
+  }
+
+  function resetPageZoom(animate = false) {
+    state.zoom.scale = 1;
+    state.zoom.tx = 0;
+    state.zoom.ty = 0;
+    applyPageZoomTransform(animate);
+  }
+
+  function renderPageModeCurrent() {
+    const read = state.currentRead;
+    if (!read || !read.pages || read.pages.length === 0) return;
+
+    const total = read.pages.length;
+    if (state.currentPageIndex < 0) state.currentPageIndex = 0;
+    if (state.currentPageIndex >= total) state.currentPageIndex = total - 1;
+
+    const page = read.pages[state.currentPageIndex];
+    state.pageEndVisible = false;
+    el.pageEndCard.classList.add('hidden');
+    resetPageZoom(false);
+
+    const img = el.pageReaderImg;
+    img.alt = page.filename || `Page #${page.index}`;
+    img.src = page.url || '';
+
+    // Authenticated fallback for private GitHub repos
+    img.onerror = async () => {
+      if (state.ghConnected && state.ghConfig.token && read.isGitHub && !page._authTried) {
+        page._authTried = true;
+        try {
+          const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
+          const rawEndpoint = `/repos/${state.ghConfig.repo}/contents/${ghPath(cleanPath, read.id, page.filename)}`;
+          const res = await fetch(`https://api.github.com${rawEndpoint}`, {
+            headers: {
+              'Accept': 'application/vnd.github.v3.raw',
+              'Authorization': `Bearer ${state.ghConfig.token.trim()}`
+            }
+          });
+          if (res.ok) {
+            const ab = await res.arrayBuffer();
+            const blob = new Blob([ab], { type: getMimeType(page.filename) });
+            const authUrl = URL.createObjectURL(blob);
+            page.url = authUrl;
+            page.blob = blob;
+            if (state.currentRead === read && state.currentPageIndex === page.index - 1) {
+              img.src = authUrl;
+            }
+          }
+        } catch (e) {}
+      }
+    };
+
+    updateTelemetry(state.currentPageIndex + 1);
+
+    // Preload next 2 pages & previous page for instant zero-lag page turns
+    [state.currentPageIndex + 1, state.currentPageIndex + 2, state.currentPageIndex - 1].forEach(i => {
+      if (i >= 0 && i < total && read.pages[i]?.url) {
+        const preload = new Image();
+        preload.src = read.pages[i].url;
+      }
+    });
+  }
+
+  function stepPage(delta) {
+    const read = state.currentRead;
+    if (!read || !read.pages || read.pages.length === 0) return;
+
+    const total = read.pages.length;
+    if (state.pageEndVisible) {
+      if (delta < 0) {
+        state.pageEndVisible = false;
+        el.pageEndCard.classList.add('hidden');
+      }
+      return;
+    }
+
+    const nextIdx = state.currentPageIndex + delta;
+    if (nextIdx < 0) {
+      return;
+    }
+    if (nextIdx >= total) {
+      // Reached end of read: show clean end-of-read card
+      state.pageEndVisible = true;
+      el.pageEndCard.classList.remove('hidden');
+      updateNavUI();
+      return;
+    }
+
+    state.currentPageIndex = nextIdx;
+    renderPageModeCurrent();
+  }
+
+  function handlePageStageTap(clientX) {
+    if (!state.currentRead || state.readMode !== 'page' || state.pageEndVisible) return;
+    const rect = el.pageReaderStage.getBoundingClientRect();
+    const ratio = (clientX - rect.left) / (rect.width || 1);
+
+    if (state.isFullscreen) {
+      // In Fullscreen: Left 40% = Prev (-1), Center 20% = Toggle Exit HUD, Right 40% = Next (+1)
+      if (ratio >= 0.40 && ratio <= 0.60) {
+        setFullscreenHud(!state.fsHudVisible);
+        return;
+      }
+      if (state.fsHudVisible) {
+        setFullscreenHud(false);
+      }
+      if (ratio > 0.60) stepPage(1);
+      else stepPage(-1);
+    } else {
+      // Normal Page Mode: Click Right half = +1 page, Click Left half = -1 page (NO < > buttons!)
+      if (ratio >= 0.50) stepPage(1);
+      else stepPage(-1);
+    }
+  }
+
+  function setupPageReaderGestures() {
+    const stage = el.pageReaderStage;
+    if (!stage) return;
+
+    let isPinching = false;
+    let isPanning = false;
+    let didGestureMove = false;
+    let lastPinchEndTime = 0;
+    let lastTapTime = 0;
+    let singleTapTimer = null;
+
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let pinchStartTx = 0;
+    let pinchStartTy = 0;
+    let pinchStartMidX = 0;
+    let pinchStartMidY = 0;
+
+    let panStartX = 0;
+    let panStartY = 0;
+    let panOriginTx = 0;
+    let panOriginTy = 0;
+
+    const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    stage.addEventListener('touchstart', (e) => {
+      if (e.target.closest('#page-end-card')) return;
+
+      if (e.touches.length === 2) {
+        isPinching = true;
+        isPanning = false;
+        didGestureMove = true;
+        if (singleTapTimer) { clearTimeout(singleTapTimer); singleTapTimer = null; }
+
+        pinchStartDist = getTouchDist(e.touches[0], e.touches[1]) || 1;
+        pinchStartScale = state.zoom.scale;
+        pinchStartTx = state.zoom.tx;
+        pinchStartTy = state.zoom.ty;
+        pinchStartMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        pinchStartMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      } else if (e.touches.length === 1) {
+        isPinching = false;
+        didGestureMove = false;
+        panStartX = e.touches[0].clientX;
+        panStartY = e.touches[0].clientY;
+        panOriginTx = state.zoom.tx;
+        panOriginTy = state.zoom.ty;
+        isPanning = state.zoom.scale > 1.02;
+      }
+    }, { passive: true });
+
+    stage.addEventListener('touchmove', (e) => {
+      if (e.target.closest('#page-end-card')) return;
+
+      if (isPinching && e.touches.length === 2) {
+        e.preventDefault();
+        const dist = getTouchDist(e.touches[0], e.touches[1]);
+        const newScale = Math.max(1, Math.min(4.5, pinchStartScale * (dist / pinchStartDist)));
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+
+        const rect = stage.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const scaleRatio = newScale / pinchStartScale;
+
+        state.zoom.scale = newScale;
+        state.zoom.tx = (midX - cx) - ((pinchStartMidX - cx) - pinchStartTx) * scaleRatio;
+        state.zoom.ty = (midY - cy) - ((pinchStartMidY - cy) - pinchStartTy) * scaleRatio;
+        clampPageZoomTranslation();
+        applyPageZoomTransform(false);
+      } else if (e.touches.length === 1) {
+        const dx = e.touches[0].clientX - panStartX;
+        const dy = e.touches[0].clientY - panStartY;
+        if (Math.hypot(dx, dy) > 8) {
+          didGestureMove = true;
+        }
+        if (isPanning && state.zoom.scale > 1.02) {
+          e.preventDefault();
+          state.zoom.tx = panOriginTx + dx;
+          state.zoom.ty = panOriginTy + dy;
+          clampPageZoomTranslation();
+          applyPageZoomTransform(false);
+        }
+      }
+    }, { passive: false });
+
+    stage.addEventListener('touchend', (e) => {
+      if (e.target.closest('#page-end-card')) return;
+
+      if (isPinching && e.touches.length < 2) {
+        isPinching = false;
+        lastPinchEndTime = Date.now();
+        if (state.zoom.scale < 1.05) {
+          resetPageZoom(true);
+        }
+        return;
+      }
+
+      if (e.touches.length === 0) {
+        isPanning = false;
+        // Ignore ghost taps immediately after pinch or pan
+        if (didGestureMove || Date.now() - lastPinchEndTime < 280) {
+          didGestureMove = false;
+          return;
+        }
+
+        const touch = e.changedTouches[0];
+        if (!touch) return;
+        const now = Date.now();
+
+        // Double-tap toggles 2.2x zoom cleanly
+        if (now - lastTapTime < 250) {
+          if (singleTapTimer) { clearTimeout(singleTapTimer); singleTapTimer = null; }
+          lastTapTime = 0;
+          if (state.zoom.scale > 1.1) {
+            resetPageZoom(true);
+          } else {
+            const rect = stage.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            state.zoom.scale = 2.2;
+            state.zoom.tx = (cx - touch.clientX) * 1.2;
+            state.zoom.ty = (cy - touch.clientY) * 1.2;
+            clampPageZoomTranslation();
+            applyPageZoomTransform(true);
+          }
+          return;
+        }
+
+        lastTapTime = now;
+        const tapX = touch.clientX;
+        // Prevent synthetic mouse click double-firing
+        e.preventDefault();
+        singleTapTimer = setTimeout(() => {
+          singleTapTimer = null;
+          handlePageStageTap(tapX);
+        }, 210);
+      }
+    }, { passive: false });
+
+    // Desktop mouse click & Ctrl+Wheel zoom support
+    let mouseDragging = false;
+    let mouseDragged = false;
+    let mouseStartX = 0;
+    let mouseStartY = 0;
+
+    stage.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || e.target.closest('#page-end-card')) return;
+      mouseStartX = e.clientX;
+      mouseStartY = e.clientY;
+      mouseDragged = false;
+      if (state.zoom.scale > 1.02) {
+        mouseDragging = true;
+        panOriginTx = state.zoom.tx;
+        panOriginTy = state.zoom.ty;
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseDragging) return;
+      const dx = e.clientX - mouseStartX;
+      const dy = e.clientY - mouseStartY;
+      if (Math.hypot(dx, dy) > 6) mouseDragged = true;
+      state.zoom.tx = panOriginTx + dx;
+      state.zoom.ty = panOriginTy + dy;
+      clampPageZoomTranslation();
+      applyPageZoomTransform(false);
+    });
+
+    window.addEventListener('mouseup', () => {
+      mouseDragging = false;
+    });
+
+    stage.addEventListener('click', (e) => {
+      if (e.target.closest('#page-end-card')) return;
+      if (mouseDragged) { mouseDragged = false; return; }
+      handlePageStageTap(e.clientX);
+    });
+
+    stage.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 0.87;
+      state.zoom.scale = Math.max(1, Math.min(4.5, state.zoom.scale * factor));
+      clampPageZoomTranslation();
+      applyPageZoomTransform(false);
+    }, { passive: false });
   }
 
   function toggleMobileDropdown() {
@@ -703,13 +1219,30 @@
   }
 
   function createPlaylist() {
-    const name = prompt('Enter new playlist / category name:');
-    if (!name || !name.trim()) return;
+    const name = prompt('Enter new collection / playlist name:');
+    if (!name || !name.trim()) return null;
     const cleanName = name.trim();
     const id = 'pl_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
     state.playlists.push({ id, name: cleanName });
     saveLibraryToCache();
     renderPlaylistTabs();
+    renderPlaylistsPopup();
+    if (state.assignModalReadId) renderAssignPlaylistsPopup();
+    updateLibraryUI();
+    scheduleLibrarySync({ immediate: true });
+    return id;
+  }
+
+  function renamePlaylist(playlistId) {
+    const pl = state.playlists.find(p => p.id === playlistId);
+    if (!pl) return;
+    const newName = prompt('Rename collection / playlist:', pl.name);
+    if (!newName || !newName.trim() || newName.trim() === pl.name) return;
+    pl.name = newName.trim();
+    saveLibraryToCache();
+    renderPlaylistTabs();
+    renderPlaylistsPopup();
+    if (state.assignModalReadId) renderAssignPlaylistsPopup();
     updateLibraryUI();
     scheduleLibrarySync({ immediate: true });
   }
@@ -717,7 +1250,7 @@
   function deletePlaylist(playlistId) {
     const pl = state.playlists.find(p => p.id === playlistId);
     if (!pl) return;
-    if (!confirm(`Delete playlist "${pl.name}"? Reads inside will remain in your library.`)) return;
+    if (!confirm(`Delete collection "${pl.name}"? Reads inside will remain in your library.`)) return;
 
     state.playlists = state.playlists.filter(p => p.id !== playlistId);
     state.reads.forEach(r => {
@@ -732,6 +1265,8 @@
 
     saveLibraryToCache();
     renderPlaylistTabs();
+    renderPlaylistsPopup();
+    if (state.assignModalReadId) renderAssignPlaylistsPopup();
     updateLibraryUI();
     updateNavUI();
     scheduleLibrarySync({ immediate: true });
@@ -751,42 +1286,174 @@
 
     saveLibraryToCache();
     renderPlaylistTabs();
+    renderPlaylistsPopup();
+    if (state.assignModalReadId === readId) renderAssignPlaylistsPopup();
     updateLibraryUI();
     updateNavUI();
     scheduleLibrarySync({ immediate: false });
   }
 
+  // Updates the active Collection picker button inside the Library modal
   function renderPlaylistTabs() {
-    if (!el.libraryPlaylistTabs) return;
-    el.libraryPlaylistTabs.innerHTML = '';
+    if (!el.activeCollectionLabel || !el.activeCollectionCount) return;
+    if (!state.activePlaylistId || state.activePlaylistId === 'all') {
+      el.activeCollectionLabel.textContent = 'All Reads';
+      el.activeCollectionCount.textContent = String(state.reads.length);
+    } else {
+      const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+      if (pl) {
+        const count = state.reads.filter(r => Array.isArray(r.playlists) && r.playlists.includes(pl.id)).length;
+        el.activeCollectionLabel.textContent = pl.name;
+        el.activeCollectionCount.textContent = String(count);
+      } else {
+        state.activePlaylistId = 'all';
+        el.activeCollectionLabel.textContent = 'All Reads';
+        el.activeCollectionCount.textContent = String(state.reads.length);
+      }
+    }
+  }
 
-    // "All" tab
-    const allBtn = document.createElement('button');
-    allBtn.className = `playlist-tab ${state.activePlaylistId === 'all' ? 'active' : ''}`;
-    allBtn.innerHTML = `<span>All</span><span class="playlist-tab-count">${state.reads.length}</span>`;
-    allBtn.addEventListener('click', () => setActivePlaylist('all'));
-    el.libraryPlaylistTabs.appendChild(allBtn);
+  // Dedicated spacious Collections / Playlists Picker Popup Modal
+  function renderPlaylistsPopup() {
+    if (!el.playlistsPopupList) return;
+    el.playlistsPopupList.innerHTML = '';
 
-    // Custom playlist tabs
+    // "All Reads" row
+    const allRow = document.createElement('div');
+    allRow.className = `playlist-popup-row ${state.activePlaylistId === 'all' ? 'active' : ''}`;
+    allRow.innerHTML = `
+      <button class="playlist-popup-select">
+        <span class="playlist-popup-select-left">
+          <span class="playlist-popup-check">✓</span>
+          <span class="playlist-popup-name">All Reads</span>
+        </span>
+        <span class="playlist-popup-count">${state.reads.length}</span>
+      </button>
+    `;
+    allRow.querySelector('.playlist-popup-select').addEventListener('click', () => {
+      setActivePlaylist('all');
+      closeModal(el.modalPlaylists);
+    });
+    el.playlistsPopupList.appendChild(allRow);
+
+    if (state.playlists.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'library-empty-msg';
+      empty.textContent = 'No custom collections yet. Click "+ New Collection" below to create one.';
+      el.playlistsPopupList.appendChild(empty);
+      return;
+    }
+
     state.playlists.forEach(pl => {
       const count = state.reads.filter(r => Array.isArray(r.playlists) && r.playlists.includes(pl.id)).length;
-      const tab = document.createElement('button');
-      tab.className = `playlist-tab ${state.activePlaylistId === pl.id ? 'active' : ''}`;
-      tab.innerHTML = `
-        <span>${pl.name}</span>
-        <span class="playlist-tab-count">${count}</span>
-        <span class="playlist-tab-del" title="Delete playlist">✕</span>
+      const row = document.createElement('div');
+      row.className = `playlist-popup-row ${state.activePlaylistId === pl.id ? 'active' : ''}`;
+      row.innerHTML = `
+        <button class="playlist-popup-select">
+          <span class="playlist-popup-select-left">
+            <span class="playlist-popup-check">✓</span>
+            <span class="playlist-popup-name">${pl.name}</span>
+          </span>
+          <span class="playlist-popup-count">${count}</span>
+        </button>
+        <div class="playlist-popup-row-actions">
+          <button class="library-btn btn-pl-rename" title="Rename collection">Rename</button>
+          <button class="library-btn library-btn-danger btn-pl-delete" title="Delete collection">Delete</button>
+        </div>
       `;
-      tab.addEventListener('click', (e) => {
-        if (e.target.closest('.playlist-tab-del')) {
-          e.stopPropagation();
-          deletePlaylist(pl.id);
-          return;
-        }
+
+      row.querySelector('.playlist-popup-select').addEventListener('click', () => {
         setActivePlaylist(pl.id);
+        closeModal(el.modalPlaylists);
       });
-      el.libraryPlaylistTabs.appendChild(tab);
+      row.querySelector('.btn-pl-rename').addEventListener('click', (e) => {
+        e.stopPropagation();
+        renamePlaylist(pl.id);
+      });
+      row.querySelector('.btn-pl-delete').addEventListener('click', (e) => {
+        e.stopPropagation();
+        deletePlaylist(pl.id);
+      });
+
+      el.playlistsPopupList.appendChild(row);
     });
+  }
+
+  function openPlaylistsPopup() {
+    renderPlaylistsPopup();
+    openModal(el.modalPlaylists);
+  }
+
+  // Dedicated spacious Assign Read to Collections Popup Modal
+  function renderAssignPlaylistsPopup() {
+    if (!el.assignPlaylistsList || !state.assignModalReadId) return;
+    const read = state.reads.find(r => r.id === state.assignModalReadId);
+    if (!read) return;
+
+    if (el.assignPlaylistTitle) {
+      el.assignPlaylistTitle.textContent = `Collections: ${read.title}`;
+    }
+    el.assignPlaylistsList.innerHTML = '';
+
+    if (state.playlists.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'library-empty-msg';
+      empty.textContent = 'No collections yet. Click "+ New Collection" below to create your first collection.';
+      el.assignPlaylistsList.appendChild(empty);
+      return;
+    }
+
+    state.playlists.forEach(pl => {
+      const isAssigned = Array.isArray(read.playlists) && read.playlists.includes(pl.id);
+      const count = state.reads.filter(r => Array.isArray(r.playlists) && r.playlists.includes(pl.id)).length;
+      const row = document.createElement('div');
+      row.className = `playlist-popup-row ${isAssigned ? 'active' : ''}`;
+      row.innerHTML = `
+        <button class="playlist-popup-select">
+          <span class="playlist-popup-select-left">
+            <span class="playlist-popup-check">✓</span>
+            <span class="playlist-popup-name">${pl.name}</span>
+          </span>
+          <span class="playlist-popup-count">${count}</span>
+        </button>
+      `;
+      row.querySelector('.playlist-popup-select').addEventListener('click', () => {
+        toggleReadPlaylist(read.id, pl.id);
+      });
+      el.assignPlaylistsList.appendChild(row);
+    });
+  }
+
+  function openAssignPlaylistsPopup(readId) {
+    state.assignModalReadId = readId;
+    renderAssignPlaylistsPopup();
+    openModal(el.modalAssignPlaylists);
+  }
+
+  // Random Read Picker (picks random title from active collection or full library, avoiding current read)
+  function loadRandomRead() {
+    closeMobileDropdown();
+    if (state.reads.length === 0) {
+      alert('Your library is empty. Connect GitHub or upload a ZIP/images first.');
+      return;
+    }
+
+    let pool = getVisibleReads();
+    if (pool.length === 0) pool = state.reads;
+
+    let candidates = pool;
+    if (pool.length > 1 && state.currentRead) {
+      candidates = pool.filter(r => r !== state.currentRead);
+    }
+
+    const picked = candidates[Math.floor(Math.random() * candidates.length)];
+    const realIdx = state.reads.indexOf(picked);
+    if (realIdx >= 0) {
+      closeModal(el.modalLibrary);
+      closeModal(el.modalPlaylists);
+      loadRead(realIdx);
+      if (state.isFullscreen) setFullscreenHud(false);
+    }
   }
 
   function updateSortPresetUI() {
@@ -1867,9 +2534,42 @@
     el.telemetryBox.classList.remove('hidden');
     el.btnEditOrder.classList.remove('hidden');
     el.btnMobileEdit.classList.remove('hidden');
+    if (el.btnReadMode) el.btnReadMode.classList.remove('hidden');
+    if (el.btnFullscreen) el.btnFullscreen.classList.remove('hidden');
+    if (el.btnMobileReadMode) el.btnMobileReadMode.classList.remove('hidden');
+    if (el.btnMobileFullscreen) el.btnMobileFullscreen.classList.remove('hidden');
 
     el.activeReadTitle.textContent = read.title;
     el.activeReadCount.textContent = `${read.pages.length} P`;
+    if (el.fsHudTitle) el.fsHudTitle.textContent = read.title;
+
+    // Determine target 1-based page number
+    let targetPage = 1;
+    if (options.goToPage && options.goToPage >= 1 && options.goToPage <= read.pages.length) {
+      targetPage = options.goToPage;
+    } else if (options.restorePage) {
+      const savedPage = getSavedPageForRead(read.id);
+      if (savedPage >= 1 && savedPage <= read.pages.length) {
+        targetPage = savedPage;
+      }
+    }
+    state.currentPageIndex = targetPage - 1;
+
+    updateReadModeUI();
+
+    // --- PAGE READ MODE (1 page at a time, tap left/right, pinch zoom) ---
+    if (state.readMode === 'page') {
+      el.stripOuter.classList.add('hidden');
+      el.pageReaderStage.classList.remove('hidden');
+      document.body.classList.add('page-mode-active');
+      renderPageModeCurrent();
+      return;
+    }
+
+    // --- STRIP READ MODE ---
+    el.pageReaderStage.classList.add('hidden');
+    el.stripOuter.classList.remove('hidden');
+    document.body.classList.remove('page-mode-active');
 
     el.stripContainer.innerHTML = '';
     const fragment = document.createDocumentFragment();
@@ -1975,15 +2675,12 @@
 
     el.stripContainer.appendChild(fragment);
 
-    if (options.restorePage) {
-      const savedPage = getSavedPageForRead(read.id);
-      if (savedPage > 1 && savedPage <= read.pages.length) {
-        const targetEl = el.stripContainer.querySelector(`.strip-page[data-page-index="${savedPage}"]`);
-        if (targetEl) {
-          requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'auto', block: 'start' }));
-          updateTelemetry(savedPage);
-          return;
-        }
+    if (targetPage > 1 && targetPage <= read.pages.length) {
+      const targetEl = el.stripContainer.querySelector(`.strip-page[data-page-index="${targetPage}"]`);
+      if (targetEl) {
+        requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'auto', block: 'start' }));
+        updateTelemetry(targetPage);
+        return;
       }
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1992,8 +2689,13 @@
 
   function updateTelemetry(pageNum) {
     if (!state.currentRead) return;
-    el.telemPage.textContent = String(pageNum).padStart(2, '0');
-    el.telemTotal.textContent = String(state.currentRead.pages.length).padStart(2, '0');
+    state.currentPageIndex = Math.max(0, Math.min(state.currentRead.pages.length - 1, pageNum - 1));
+    const pageStr = String(pageNum).padStart(2, '0');
+    const totalStr = String(state.currentRead.pages.length).padStart(2, '0');
+    el.telemPage.textContent = pageStr;
+    el.telemTotal.textContent = totalStr;
+    if (el.pageReaderIndicator) el.pageReaderIndicator.textContent = `${pageStr} / ${totalStr}`;
+    if (el.fsHudPage) el.fsHudPage.textContent = `${pageStr} / ${totalStr}`;
     saveReadingProgress(state.currentRead.id, pageNum);
   }
 
@@ -2002,11 +2704,17 @@
   }
 
   function showEmptyState() {
+    if (state.isFullscreen) exitFullscreenRead();
+    document.body.classList.remove('page-mode-active');
     el.readerView.classList.add('hidden');
     el.readNav.classList.add('hidden');
     el.telemetryBox.classList.add('hidden');
     el.btnEditOrder.classList.add('hidden');
     el.btnMobileEdit.classList.add('hidden');
+    if (el.btnReadMode) el.btnReadMode.classList.add('hidden');
+    if (el.btnFullscreen) el.btnFullscreen.classList.add('hidden');
+    if (el.btnMobileReadMode) el.btnMobileReadMode.classList.add('hidden');
+    if (el.btnMobileFullscreen) el.btnMobileFullscreen.classList.add('hidden');
     el.dropZone.classList.remove('hidden');
   }
 
@@ -2021,6 +2729,8 @@
     el.btnNextRead.disabled = !hasNext;
     el.btnFooterPrev.disabled = !hasPrev;
     el.btnFooterNext.disabled = !hasNext;
+    if (el.btnPageEndPrev) el.btnPageEndPrev.disabled = !hasPrev;
+    if (el.btnPageEndNext) el.btnPageEndNext.disabled = !hasNext;
   }
 
   function loadPrevRead() {
@@ -2055,15 +2765,18 @@
 
   function enterEditMode() {
     if (!state.currentRead) return;
+    if (state.isFullscreen) exitFullscreenRead();
     state.isEditing = true;
     state.stagedPages = state.currentRead.pages.map(p => ({ ...p }));
     state.hasUnsavedChanges = false;
+    document.body.classList.remove('page-mode-active');
 
     el.btnEditOrder.textContent = '✕ Exit Edit';
     el.btnMobileEdit.textContent = '✕ Exit Edit Mode';
     el.editBar.classList.remove('hidden');
     el.editCardsContainer.classList.remove('hidden');
     el.stripOuter.classList.add('hidden');
+    el.pageReaderStage.classList.add('hidden');
 
     renderEditCards();
   }
@@ -2075,9 +2788,8 @@
     el.btnMobileEdit.textContent = '✏️ Edit Page Order';
     el.editBar.classList.add('hidden');
     el.editCardsContainer.classList.add('hidden');
-    el.stripOuter.classList.remove('hidden');
 
-    renderActiveRead();
+    renderActiveRead({ goToPage: state.currentPageIndex + 1 });
   }
 
   function renderEditCards() {
@@ -2213,7 +2925,7 @@
 
       const playlistTagsHtml = assignedPlaylists.length > 0
         ? `<div class="library-playlist-tags">${assignedPlaylists.map(pl =>
-            `<span class="playlist-chip assigned" data-pl-id="${pl.id}" title="Click to remove from ${pl.name}">${pl.name} ✕</span>`
+            `<span class="playlist-chip assigned" title="Tap + List to manage collections">${pl.name}</span>`
           ).join('')}</div>`
         : '';
 
@@ -2234,7 +2946,7 @@
         </div>
         <div class="library-actions">
           ${showResumeBtn ? `<button class="library-btn library-btn-resume btn-resume-read" title="Resume uploading only missing pages">↻ Resume</button>` : ''}
-          <button class="library-btn btn-playlist-toggle" title="Assign to playlists">+ List</button>
+          <button class="library-btn btn-playlist-toggle" title="Assign to collections">+ List</button>
           <button class="library-btn btn-edit-read" title="Edit read & replace images">Edit</button>
           <button class="library-btn btn-rename" title="Rename read">Rename</button>
           <button class="library-btn library-btn-danger btn-delete" title="Delete read">Delete</button>
@@ -2299,19 +3011,16 @@
         moveLibraryItem(idx, 1);
       });
 
-      // 1-click remove on playlist chips
-      card.querySelectorAll('.playlist-chip[data-pl-id]').forEach(chip => {
-        chip.addEventListener('click', (e) => {
-          e.stopPropagation();
-          toggleReadPlaylist(read.id, chip.dataset.plId);
-        });
-      });
-
-      // Toggle 1-click playlist assignment popover
+      // Open spacious Assign Collections Popup Modal
       card.querySelector('.btn-playlist-toggle').addEventListener('click', (e) => {
         e.stopPropagation();
-        state.openPlaylistPopoverReadId = state.openPlaylistPopoverReadId === read.id ? null : read.id;
-        updateLibraryUI();
+        openAssignPlaylistsPopup(read.id);
+      });
+      card.querySelectorAll('.playlist-chip').forEach(chip => {
+        chip.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openAssignPlaylistsPopup(read.id);
+        });
       });
 
       const resumeBtn = card.querySelector('.btn-resume-read');
@@ -2359,44 +3068,6 @@
       card.addEventListener('dragend', handleLibDragEnd);
 
       wrap.appendChild(card);
-
-      // 1-click playlist popover if open for this read
-      if (state.openPlaylistPopoverReadId === read.id) {
-        const popover = document.createElement('div');
-        popover.className = 'library-playlist-popover';
-        popover.innerHTML = `<span class="popover-label">Playlists:</span>`;
-
-        if (state.playlists.length === 0) {
-          const noneMsg = document.createElement('span');
-          noneMsg.className = 'popover-label';
-          noneMsg.textContent = 'None yet.';
-          popover.appendChild(noneMsg);
-        } else {
-          state.playlists.forEach(pl => {
-            const isAssigned = Array.isArray(read.playlists) && read.playlists.includes(pl.id);
-            const chip = document.createElement('button');
-            chip.className = `playlist-chip ${isAssigned ? 'assigned' : ''}`;
-            chip.textContent = `${isAssigned ? '✓' : '+'} ${pl.name}`;
-            chip.addEventListener('click', (e) => {
-              e.stopPropagation();
-              toggleReadPlaylist(read.id, pl.id);
-            });
-            popover.appendChild(chip);
-          });
-        }
-
-        const newBtn = document.createElement('button');
-        newBtn.className = 'playlist-chip';
-        newBtn.textContent = '+ New Playlist';
-        newBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          createPlaylist();
-        });
-        popover.appendChild(newBtn);
-
-        wrap.appendChild(popover);
-      }
-
       el.libraryGrid.appendChild(wrap);
     });
   }
@@ -3316,6 +3987,7 @@
     el.btnFooterPrev.addEventListener('click', loadPrevRead);
     el.btnFooterNext.addEventListener('click', loadNextRead);
     el.btnFooterTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    if (el.btnFooterRandom) el.btnFooterRandom.addEventListener('click', loadRandomRead);
     if (el.btnFooterEdit) {
       el.btnFooterEdit.addEventListener('click', () => {
         if (state.activeReadIndex >= 0) openReadEditor(state.activeReadIndex);
@@ -3325,7 +3997,58 @@
       el.btnFooterDelete.addEventListener('click', () => deleteRead(state.activeReadIndex));
     }
 
-    // Library, Playlists, Search & Sort Presets
+    // Read Mode, Random & True Fullscreen controls
+    if (el.btnReadMode) el.btnReadMode.addEventListener('click', toggleReadMode);
+    if (el.btnRandomRead) el.btnRandomRead.addEventListener('click', loadRandomRead);
+    if (el.btnFullscreen) el.btnFullscreen.addEventListener('click', toggleFullscreenRead);
+
+    // Fullscreen HUD actions
+    if (el.btnFsMode) {
+      el.btnFsMode.addEventListener('click', () => {
+        toggleReadMode();
+        setFullscreenHud(false);
+      });
+    }
+    if (el.btnFsRandom) el.btnFsRandom.addEventListener('click', loadRandomRead);
+    if (el.btnFsLibrary) {
+      el.btnFsLibrary.addEventListener('click', () => {
+        setFullscreenHud(false);
+        renderPlaylistTabs();
+        updateSortPresetUI();
+        updateLibraryUI();
+        openModal(el.modalLibrary);
+      });
+    }
+    if (el.btnFsExit) el.btnFsExit.addEventListener('click', () => exitFullscreenRead());
+
+    // Page Mode End-of-Read card buttons
+    if (el.btnPageEndBack) {
+      el.btnPageEndBack.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.pageEndVisible = false;
+        el.pageEndCard.classList.add('hidden');
+      });
+    }
+    if (el.btnPageEndPrev) {
+      el.btnPageEndPrev.addEventListener('click', (e) => {
+        e.stopPropagation();
+        loadPrevRead();
+      });
+    }
+    if (el.btnPageEndRandom) {
+      el.btnPageEndRandom.addEventListener('click', (e) => {
+        e.stopPropagation();
+        loadRandomRead();
+      });
+    }
+    if (el.btnPageEndNext) {
+      el.btnPageEndNext.addEventListener('click', (e) => {
+        e.stopPropagation();
+        loadNextRead();
+      });
+    }
+
+    // Library, Collections Popups, Search & Sort Presets
     el.btnOpenShelf.addEventListener('click', () => {
       renderPlaylistTabs();
       updateSortPresetUI();
@@ -3333,8 +4056,25 @@
       openModal(el.modalLibrary);
     });
     el.btnLibrarySync.addEventListener('click', () => syncReadsFromGitHub({ silent: false }));
+    if (el.btnOpenCollections) {
+      el.btnOpenCollections.addEventListener('click', openPlaylistsPopup);
+    }
+    if (el.btnLibraryRandom) {
+      el.btnLibraryRandom.addEventListener('click', loadRandomRead);
+    }
     if (el.btnNewPlaylist) {
       el.btnNewPlaylist.addEventListener('click', createPlaylist);
+    }
+    if (el.btnPopupNewPlaylist) {
+      el.btnPopupNewPlaylist.addEventListener('click', createPlaylist);
+    }
+    if (el.btnAssignNewPlaylist) {
+      el.btnAssignNewPlaylist.addEventListener('click', () => {
+        const newId = createPlaylist();
+        if (newId && state.assignModalReadId) {
+          toggleReadPlaylist(state.assignModalReadId, newId);
+        }
+      });
     }
     if (el.inputLibrarySearch) {
       el.inputLibrarySearch.addEventListener('input', (e) => {
@@ -3405,6 +4145,27 @@
       e.stopPropagation();
       toggleMobileDropdown();
     });
+    if (el.btnMobileFullscreen) {
+      el.btnMobileFullscreen.addEventListener('click', () => {
+        closeMobileDropdown();
+        enterFullscreenRead();
+      });
+    }
+    if (el.btnMobileReadMode) {
+      el.btnMobileReadMode.addEventListener('click', () => {
+        closeMobileDropdown();
+        toggleReadMode();
+      });
+    }
+    if (el.btnMobileRandom) {
+      el.btnMobileRandom.addEventListener('click', loadRandomRead);
+    }
+    if (el.btnMobileCollections) {
+      el.btnMobileCollections.addEventListener('click', () => {
+        closeMobileDropdown();
+        openPlaylistsPopup();
+      });
+    }
     el.btnMobileEdit.addEventListener('click', () => {
       closeMobileDropdown();
       toggleEditMode();
@@ -3504,13 +4265,36 @@
       });
     });
 
+    // Backdrop click to dismiss collection popups cleanly
+    [el.modalPlaylists, el.modalAssignPlaylists].forEach(modal => {
+      if (!modal) return;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal(modal);
+      });
+    });
+
     // Global keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
       if (e.key === '[') loadPrevRead();
       if (e.key === ']') loadNextRead();
       if (e.key === 'h' || e.key === 'H') toggleMenuBar();
+      if (e.key === 'f' || e.key === 'F') toggleFullscreenRead();
+      if (e.key === 'm' || e.key === 'M') toggleReadMode();
+      if (e.key === 'r' || e.key === 'R') loadRandomRead();
+      if (state.readMode === 'page' && state.currentRead && !state.isEditing) {
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          stepPage(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepPage(-1);
+        }
+      }
       if (e.key === 'Escape') {
+        if (state.isFullscreen) exitFullscreenRead();
+        closeModal(el.modalAssignPlaylists);
+        closeModal(el.modalPlaylists);
         closeModal(el.modalSettings);
         closeModal(el.modalLibrary);
         closeModal(el.modalReadEditor);
