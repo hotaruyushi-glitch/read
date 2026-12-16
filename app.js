@@ -231,16 +231,16 @@
     telemTotal: document.getElementById('telem-total'),
 
     btnReadMode: document.getElementById('btn-read-mode'),
-    btnRandomRead: document.getElementById('btn-random-read'),
+    iconModeStrip: document.getElementById('icon-mode-strip'),
+    iconModePage: document.getElementById('icon-mode-page'),
     btnFullscreen: document.getElementById('btn-fullscreen'),
-    btnEditOrder: document.getElementById('btn-edit-order'),
     selectWidth: document.getElementById('select-width'),
-    btnOpenSettings: document.getElementById('btn-open-settings'),
-    btnUploadMore: document.getElementById('btn-upload-more'),
     btnToggleMenu: document.getElementById('btn-toggle-menu'),
     btnRevealMenu: document.getElementById('btn-reveal-menu'),
     btnMoreMenu: document.getElementById('btn-more-menu'),
     mobileMenuDropdown: document.getElementById('mobile-menu-dropdown'),
+    expandMenuPanel: document.getElementById('expand-menu-panel'),
+    btnCloseExpandMenu: document.getElementById('btn-close-expand-menu'),
 
     // Fullscreen HUD
     fullscreenHud: document.getElementById('fullscreen-hud'),
@@ -251,16 +251,15 @@
     btnFsLibrary: document.getElementById('btn-fs-library'),
     btnFsExit: document.getElementById('btn-fs-exit'),
 
-    // Mobile Menu Items
-    btnMobileFullscreen: document.getElementById('btn-mobile-fullscreen'),
-    btnMobileReadMode: document.getElementById('btn-mobile-read-mode'),
+    // Expand Menu Items (Popup on Phone, Dropdown on Desktop)
+    btnMenuLibrary: document.getElementById('btn-menu-library'),
     btnMobileRandom: document.getElementById('btn-mobile-random'),
     btnMobileCollections: document.getElementById('btn-mobile-collections'),
     btnMobileEdit: document.getElementById('btn-mobile-edit'),
+    menuWidthRow: document.getElementById('menu-width-row'),
     btnMobileSlider: document.getElementById('btn-mobile-slider'),
     btnMobileSettings: document.getElementById('btn-mobile-settings'),
     btnMobileUpload: document.getElementById('btn-mobile-upload'),
-    btnMobileHideBar: document.getElementById('btn-mobile-hide-bar'),
 
     // Width Slider Bar
     widthSliderBar: document.getElementById('width-slider-bar'),
@@ -602,17 +601,22 @@
   // --- READ MODE ENGINE (STRIP MODE vs SINGLE-PAGE MODE) ---
   function updateReadModeUI() {
     const isPage = state.readMode === 'page';
+    if (el.iconModeStrip) el.iconModeStrip.classList.toggle('hidden', isPage);
+    if (el.iconModePage) el.iconModePage.classList.toggle('hidden', !isPage);
     if (el.btnReadMode) {
-      el.btnReadMode.textContent = isPage ? 'Mode: Page' : 'Mode: Strip';
-    }
-    if (el.btnMobileReadMode) {
-      el.btnMobileReadMode.textContent = isPage ? '📜 Mode: Page → Strip' : '📖 Mode: Strip → Page';
+      el.btnReadMode.classList.toggle('is-active', isPage);
+      el.btnReadMode.title = isPage
+        ? 'Page Mode (Tap to switch to Strip Mode — Key: M)'
+        : 'Strip Mode (Tap to switch to Page Mode — Key: M)';
     }
     if (el.btnFsMode) {
-      el.btnFsMode.textContent = isPage ? 'Switch to Strip' : 'Switch to Page';
+      el.btnFsMode.textContent = isPage ? 'Strip Mode' : 'Page Mode';
     }
-    if (el.selectWidth) {
-      el.selectWidth.classList.toggle('hidden', isPage);
+    if (el.menuWidthRow) {
+      el.menuWidthRow.classList.toggle('hidden', isPage);
+    }
+    if (el.btnMobileSlider) {
+      el.btnMobileSlider.classList.toggle('hidden', isPage);
     }
     document.body.classList.toggle('page-mode-active', isPage && !!state.currentRead && !state.isEditing);
   }
@@ -633,6 +637,33 @@
   }
 
   // --- SINGLE-PAGE ZOOM & GESTURE ENGINE (PINCH ZOOM + PAN + TAP LEFT/RIGHT) ---
+  function getPageBaseImageSize() {
+    const stageRect = el.pageReaderStage.getBoundingClientRect();
+    const stageW = stageRect.width || window.innerWidth || 1;
+    const stageH = stageRect.height || window.innerHeight || 1;
+    const nw = el.pageReaderImg ? el.pageReaderImg.naturalWidth : 0;
+    const nh = el.pageReaderImg ? el.pageReaderImg.naturalHeight : 0;
+
+    if (nw > 0 && nh > 0) {
+      const fitRatio = Math.min(stageW / nw, stageH / nh);
+      return {
+        baseW: nw * fitRatio,
+        baseH: nh * fitRatio,
+        stageW,
+        stageH
+      };
+    }
+
+    const s = state.zoom.scale || 1;
+    const imgRect = el.pageReaderImg ? el.pageReaderImg.getBoundingClientRect() : stageRect;
+    return {
+      baseW: (imgRect.width / s) || stageW,
+      baseH: (imgRect.height / s) || stageH,
+      stageW,
+      stageH
+    };
+  }
+
   function applyPageZoomTransform(animate = false) {
     if (!el.pageZoomCanvas) return;
     el.pageZoomCanvas.style.transition = animate ? 'transform 0.18s ease-out' : 'none';
@@ -647,13 +678,9 @@
       state.zoom.ty = 0;
       return;
     }
-    const stageRect = el.pageReaderStage.getBoundingClientRect();
-    const imgRect = el.pageReaderImg.getBoundingClientRect();
-    // Base unscaled displayed size of the image
-    const baseW = imgRect.width / s || stageRect.width;
-    const baseH = imgRect.height / s || stageRect.height;
-    const maxX = Math.max(0, (baseW * s - stageRect.width) / 2 + 24);
-    const maxY = Math.max(0, (baseH * s - stageRect.height) / 2 + 24);
+    const { baseW, baseH, stageW, stageH } = getPageBaseImageSize();
+    const maxX = Math.max(0, (baseW * s - stageW) / 2 + 16);
+    const maxY = Math.max(0, (baseH * s - stageH) / 2 + 16);
     state.zoom.tx = Math.max(-maxX, Math.min(maxX, state.zoom.tx));
     state.zoom.ty = Math.max(-maxY, Math.min(maxY, state.zoom.ty));
   }
@@ -662,6 +689,23 @@
     state.zoom.scale = 1;
     state.zoom.tx = 0;
     state.zoom.ty = 0;
+    applyPageZoomTransform(animate);
+  }
+
+  // Preserves current zoom scale across page turns while resetting pan to Top-Center of the image
+  function resetPagePositionToStart(animate = false) {
+    const s = state.zoom.scale;
+    if (s <= 1.01) {
+      state.zoom.scale = 1;
+      state.zoom.tx = 0;
+      state.zoom.ty = 0;
+      applyPageZoomTransform(animate);
+      return;
+    }
+    const { baseH, stageH } = getPageBaseImageSize();
+    const scaledH = baseH * s;
+    state.zoom.tx = 0;
+    state.zoom.ty = scaledH > stageH ? (scaledH - stageH) / 2 : 0;
     applyPageZoomTransform(animate);
   }
 
@@ -676,11 +720,20 @@
     const page = read.pages[state.currentPageIndex];
     state.pageEndVisible = false;
     el.pageEndCard.classList.add('hidden');
-    resetPageZoom(false);
 
     const img = el.pageReaderImg;
     img.alt = page.filename || `Page #${page.index}`;
+
+    // Re-align top-center once the newly loaded image's natural aspect ratio is known (keeps current zoom!)
+    img.onload = () => {
+      if (state.readMode === 'page' && !state.pageEndVisible) {
+        resetPagePositionToStart(false);
+      }
+    };
+
     img.src = page.url || '';
+    // Apply immediately as well (zero flicker if cached or same aspect ratio)
+    resetPagePositionToStart(false);
 
     // Authenticated fallback for private GitHub repos
     img.onerror = async () => {
@@ -960,6 +1013,15 @@
       clampPageZoomTranslation();
       applyPageZoomTransform(false);
     }, { passive: false });
+
+    const handleViewportChange = () => {
+      if (state.readMode === 'page' && state.currentRead && !state.pageEndVisible && state.zoom.scale > 1.01) {
+        clampPageZoomTranslation();
+        applyPageZoomTransform(false);
+      }
+    };
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 120));
   }
 
   function toggleMobileDropdown() {
@@ -2528,16 +2590,14 @@
 
     if (state.pageObserver) state.pageObserver.disconnect();
 
+    document.body.classList.add('has-active-read');
     el.dropZone.classList.add('hidden');
     el.readerView.classList.remove('hidden');
     el.readNav.classList.remove('hidden');
     el.telemetryBox.classList.remove('hidden');
-    el.btnEditOrder.classList.remove('hidden');
-    el.btnMobileEdit.classList.remove('hidden');
+    if (el.btnMobileEdit) el.btnMobileEdit.classList.remove('hidden');
     if (el.btnReadMode) el.btnReadMode.classList.remove('hidden');
     if (el.btnFullscreen) el.btnFullscreen.classList.remove('hidden');
-    if (el.btnMobileReadMode) el.btnMobileReadMode.classList.remove('hidden');
-    if (el.btnMobileFullscreen) el.btnMobileFullscreen.classList.remove('hidden');
 
     el.activeReadTitle.textContent = read.title;
     el.activeReadCount.textContent = `${read.pages.length} P`;
@@ -2705,16 +2765,14 @@
 
   function showEmptyState() {
     if (state.isFullscreen) exitFullscreenRead();
+    document.body.classList.remove('has-active-read');
     document.body.classList.remove('page-mode-active');
     el.readerView.classList.add('hidden');
     el.readNav.classList.add('hidden');
     el.telemetryBox.classList.add('hidden');
-    el.btnEditOrder.classList.add('hidden');
-    el.btnMobileEdit.classList.add('hidden');
+    if (el.btnMobileEdit) el.btnMobileEdit.classList.add('hidden');
     if (el.btnReadMode) el.btnReadMode.classList.add('hidden');
     if (el.btnFullscreen) el.btnFullscreen.classList.add('hidden');
-    if (el.btnMobileReadMode) el.btnMobileReadMode.classList.add('hidden');
-    if (el.btnMobileFullscreen) el.btnMobileFullscreen.classList.add('hidden');
     el.dropZone.classList.remove('hidden');
   }
 
@@ -2771,8 +2829,7 @@
     state.hasUnsavedChanges = false;
     document.body.classList.remove('page-mode-active');
 
-    el.btnEditOrder.textContent = '✕ Exit Edit';
-    el.btnMobileEdit.textContent = '✕ Exit Edit Mode';
+    if (el.btnMobileEdit) el.btnMobileEdit.textContent = '✕ Exit Edit';
     el.editBar.classList.remove('hidden');
     el.editCardsContainer.classList.remove('hidden');
     el.stripOuter.classList.add('hidden');
@@ -2784,8 +2841,7 @@
   function exitEditMode() {
     state.isEditing = false;
     state.hasUnsavedChanges = false;
-    el.btnEditOrder.textContent = 'Edit Order';
-    el.btnMobileEdit.textContent = '✏️ Edit Page Order';
+    if (el.btnMobileEdit) el.btnMobileEdit.textContent = '✏️ Edit Order';
     el.editBar.classList.add('hidden');
     el.editCardsContainer.classList.add('hidden');
 
@@ -2930,19 +2986,21 @@
         : '';
 
       card.innerHTML = `
-        <div class="library-drag-handle" title="Drag to reorder">⠿</div>
-        <div class="library-order-num" title="Click to jump to position">#${idx + 1}</div>
-        <div class="library-reorder-grid">
-          <button class="btn-reorder-arrow btn-lib-top" title="Move to Top (#1)" ${idx === 0 ? 'disabled' : ''}>⤒</button>
-          <button class="btn-reorder-arrow btn-lib-up" title="Move Up" ${idx === 0 ? 'disabled' : ''}>▲</button>
-          <button class="btn-reorder-arrow btn-lib-bottom" title="Move to Bottom" ${idx === state.reads.length - 1 ? 'disabled' : ''}>⤓</button>
-          <button class="btn-reorder-arrow btn-lib-down" title="Move Down" ${idx === state.reads.length - 1 ? 'disabled' : ''}>▼</button>
-        </div>
-        <img class="library-thumb" src="${read.pages[0]?.url || ''}" alt="">
-        <div class="library-info">
-          <div class="library-title">${read.title}</div>
-          <div class="library-sub">${read.pages.length} Pages ${read.isGitHub ? '• Saved on GitHub' : '• Local'}${showResumeBtn ? ' • Incomplete' : ''}</div>
-          ${playlistTagsHtml}
+        <div class="library-card-main">
+          <div class="library-drag-handle" title="Drag to reorder">⠿</div>
+          <div class="library-order-num" title="Click to jump to position">#${idx + 1}</div>
+          <div class="library-reorder-grid">
+            <button class="btn-reorder-arrow btn-lib-top" title="Move to Top (#1)" ${idx === 0 ? 'disabled' : ''}>⤒</button>
+            <button class="btn-reorder-arrow btn-lib-up" title="Move Up" ${idx === 0 ? 'disabled' : ''}>▲</button>
+            <button class="btn-reorder-arrow btn-lib-bottom" title="Move to Bottom" ${idx === state.reads.length - 1 ? 'disabled' : ''}>⤓</button>
+            <button class="btn-reorder-arrow btn-lib-down" title="Move Down" ${idx === state.reads.length - 1 ? 'disabled' : ''}>▼</button>
+          </div>
+          <img class="library-thumb" src="${read.pages[0]?.url || ''}" alt="">
+          <div class="library-info">
+            <div class="library-title">${read.title}</div>
+            <div class="library-sub">${read.pages.length} Pages ${read.isGitHub ? '• Saved on GitHub' : '• Local'}${showResumeBtn ? ' • Incomplete' : ''}</div>
+            ${playlistTagsHtml}
+          </div>
         </div>
         <div class="library-actions">
           ${showResumeBtn ? `<button class="library-btn library-btn-resume btn-resume-read" title="Resume uploading only missing pages">↻ Resume</button>` : ''}
@@ -3973,7 +4031,6 @@
   function setupEventListeners() {
     // File inputs
     el.btnPickFiles.addEventListener('click', () => el.masterFileInput.click());
-    el.btnUploadMore.addEventListener('click', () => el.masterFileInput.click());
     el.masterFileInput.addEventListener('change', (e) => {
       handleFilesSelected(e.target.files);
       el.masterFileInput.value = '';
@@ -3997,9 +4054,8 @@
       el.btnFooterDelete.addEventListener('click', () => deleteRead(state.activeReadIndex));
     }
 
-    // Read Mode, Random & True Fullscreen controls
+    // Read Mode & True Fullscreen controls (top bar icon buttons)
     if (el.btnReadMode) el.btnReadMode.addEventListener('click', toggleReadMode);
-    if (el.btnRandomRead) el.btnRandomRead.addEventListener('click', loadRandomRead);
     if (el.btnFullscreen) el.btnFullscreen.addEventListener('click', toggleFullscreenRead);
 
     // Fullscreen HUD actions
@@ -4094,8 +4150,10 @@
     });
 
     // Settings
-    el.btnGithubStatus.addEventListener('click', () => openModal(el.modalSettings));
-    el.btnOpenSettings.addEventListener('click', () => openModal(el.modalSettings));
+    el.btnGithubStatus.addEventListener('click', () => {
+      closeMobileDropdown();
+      openModal(el.modalSettings);
+    });
     el.btnSetupGithubQuick.addEventListener('click', () => openModal(el.modalSettings));
 
     el.btnSaveGithub.addEventListener('click', () => {
@@ -4117,9 +4175,10 @@
       closeModal(el.modalSettings);
     });
 
-    // Strip width dropdown
+    // Strip width dropdown (inside expand menu)
     el.selectWidth.addEventListener('change', (e) => {
       applyWidth(e.target.value);
+      closeMobileDropdown();
     });
 
     // Manual Width Slider
@@ -4140,25 +4199,28 @@
     el.btnToggleMenu.addEventListener('click', () => toggleMenuBar());
     el.btnRevealMenu.addEventListener('click', () => toggleMenuBar(false));
 
-    // Mobile More Menu
+    // Expand Menu (Popup Modal on Phone, Dropdown on Desktop)
     el.btnMoreMenu.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleMobileDropdown();
     });
-    if (el.btnMobileFullscreen) {
-      el.btnMobileFullscreen.addEventListener('click', () => {
-        closeMobileDropdown();
-        enterFullscreenRead();
-      });
+    if (el.btnCloseExpandMenu) {
+      el.btnCloseExpandMenu.addEventListener('click', closeMobileDropdown);
     }
-    if (el.btnMobileReadMode) {
-      el.btnMobileReadMode.addEventListener('click', () => {
+    if (el.btnMenuLibrary) {
+      el.btnMenuLibrary.addEventListener('click', () => {
         closeMobileDropdown();
-        toggleReadMode();
+        renderPlaylistTabs();
+        updateSortPresetUI();
+        updateLibraryUI();
+        openModal(el.modalLibrary);
       });
     }
     if (el.btnMobileRandom) {
-      el.btnMobileRandom.addEventListener('click', loadRandomRead);
+      el.btnMobileRandom.addEventListener('click', () => {
+        closeMobileDropdown();
+        loadRandomRead();
+      });
     }
     if (el.btnMobileCollections) {
       el.btnMobileCollections.addEventListener('click', () => {
@@ -4166,36 +4228,39 @@
         openPlaylistsPopup();
       });
     }
-    el.btnMobileEdit.addEventListener('click', () => {
-      closeMobileDropdown();
-      toggleEditMode();
-    });
-    el.btnMobileSlider.addEventListener('click', () => {
-      closeMobileDropdown();
-      applyWidth('custom');
-    });
-    el.btnMobileSettings.addEventListener('click', () => {
-      closeMobileDropdown();
-      openModal(el.modalSettings);
-    });
-    el.btnMobileUpload.addEventListener('click', () => {
-      closeMobileDropdown();
-      el.masterFileInput.click();
-    });
-    el.btnMobileHideBar.addEventListener('click', () => {
-      closeMobileDropdown();
-      toggleMenuBar(true);
-    });
+    if (el.btnMobileEdit) {
+      el.btnMobileEdit.addEventListener('click', () => {
+        closeMobileDropdown();
+        toggleEditMode();
+      });
+    }
+    if (el.btnMobileSlider) {
+      el.btnMobileSlider.addEventListener('click', () => {
+        closeMobileDropdown();
+        applyWidth('custom');
+      });
+    }
+    if (el.btnMobileSettings) {
+      el.btnMobileSettings.addEventListener('click', () => {
+        closeMobileDropdown();
+        openModal(el.modalSettings);
+      });
+    }
+    if (el.btnMobileUpload) {
+      el.btnMobileUpload.addEventListener('click', () => {
+        closeMobileDropdown();
+        el.masterFileInput.click();
+      });
+    }
 
-    // Close mobile dropdown when clicking outside
+    // Close expand menu when clicking phone modal backdrop or outside desktop panel
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('#mobile-menu-dropdown') && !e.target.closest('#btn-more-menu')) {
+      if (!e.target.closest('#expand-menu-panel') && !e.target.closest('#btn-more-menu')) {
         closeMobileDropdown();
       }
     });
 
     // Edit Order
-    el.btnEditOrder.addEventListener('click', toggleEditMode);
     if (el.btnSortPagesNatural) {
       el.btnSortPagesNatural.addEventListener('click', () => {
         state.stagedPages.sort((a, b) => naturalCompare(a.filename, b.filename));

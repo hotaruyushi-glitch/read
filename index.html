@@ -14,66 +14,52 @@
 </head>
 <body>
 
-  <!-- MINIMALIST TOP NAV BAR -->
+  <!-- MINIMALIST TOP NAV BAR (Always 100% width, zero overflow) -->
   <header class="top-bar" id="top-bar">
     <div class="nav-left">
-      <span class="site-title">Strip Reader</span>
-      <button id="btn-github-status" class="status-btn" title="Click to configure GitHub storage">
-        <span class="status-dot" id="github-dot"></span>
-        <span id="github-status-text">Connect GitHub</span>
-      </button>
+      <span class="site-title" id="site-title">Strip Reader</span>
 
-      <!-- Active Read Controls -->
+      <!-- Active Read Controls (Compact ◀ Title ▶) -->
       <div id="read-nav" class="read-nav hidden">
-        <button id="btn-prev-read" class="icon-btn" title="Previous Read (Key: [)">◀</button>
+        <button id="btn-prev-read" class="icon-btn" title="Previous Read (Key: [)" aria-label="Previous Read">◀</button>
         <button id="btn-open-shelf" class="nav-text-btn" title="Open Library">
           <span id="active-read-title">Archive</span>
           <span id="active-read-count" class="pill">0 P</span>
         </button>
-        <button id="btn-next-read" class="icon-btn" title="Next Read (Key: ])">▶</button>
+        <button id="btn-next-read" class="icon-btn" title="Next Read (Key: ])" aria-label="Next Read">▶</button>
       </div>
     </div>
 
     <div class="nav-right">
-      <!-- Page Telemetry -->
-      <div id="telemetry-box" class="telemetry-box hidden">
-        <span id="telem-page">01</span> / <span id="telem-total">00</span>
+      <!-- Page Telemetry (Desktop only) -->
+      <div id="telemetry-box" class="telemetry-box desktop-only hidden">
+        <span id="telem-page">01</span>/<span id="telem-total">00</span>
       </div>
 
-      <!-- Read Mode Toggle (Strip vs Single Page) -->
-      <button id="btn-read-mode" class="btn hidden" title="Switch between Strip and Page reading mode (Key: M)">Mode: Strip</button>
+      <!-- ONLY 3 Frequent Icon-Only Buttons on Bar: Read Mode, Fullscreen, Hide Bar -->
+      <button id="btn-read-mode" class="bar-icon-btn hidden" title="Switch Reading Mode: Strip / Page (Key: M)" aria-label="Switch Reading Mode">
+        <svg id="icon-mode-strip" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>
+        <svg id="icon-mode-page" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"></rect></svg>
+      </button>
 
-      <!-- Random Read Picker -->
-      <button id="btn-random-read" class="btn desktop-only" title="Pick a random title from library (Key: R)">Random</button>
+      <button id="btn-fullscreen" class="bar-icon-btn hidden" title="Full Screen Read (Key: F)" aria-label="Full Screen Read">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+      </button>
 
-      <!-- True Fullscreen Toggle -->
-      <button id="btn-fullscreen" class="btn hidden" title="Full Screen Read — hides all bars (Key: F)">⛶ Full</button>
+      <button id="btn-toggle-menu" class="bar-icon-btn" title="Hide Menu Bar (Key: H)" aria-label="Hide Menu Bar">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+      </button>
 
-      <!-- Controls -->
-      <button id="btn-edit-order" class="btn desktop-only hidden">Edit Order</button>
-
-      <!-- Width Selector (Fit Phone, Full, Standards, Custom) -->
-      <select id="select-width" class="select-btn" title="Adjust strip width">
-        <option value="fit-screen" selected>Fit Phone / Screen</option>
-        <option value="100%">100% Full Bleed</option>
-        <option value="420">420px (Phone)</option>
-        <option value="600">600px (Phablet)</option>
-        <option value="760">760px (Webtoon)</option>
-        <option value="960">960px</option>
-        <option value="1200">1200px</option>
-        <option value="custom">Custom Slider...</option>
-      </select>
-
-      <button id="btn-open-settings" class="btn desktop-only">GitHub Settings</button>
-      <button id="btn-upload-more" class="btn btn-primary desktop-only">+ Upload</button>
-      <button id="btn-toggle-menu" class="btn desktop-only" title="Hide menu bar (Key: H)">Hide Bar</button>
-      <button id="btn-more-menu" class="btn btn-more mobile-only" title="More options">⋯</button>
+      <!-- Expand Menu Button (Opens Popup on Phone, Dropdown on Desktop) -->
+      <button id="btn-more-menu" class="bar-icon-btn" title="More options" aria-label="More options">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>
+      </button>
     </div>
   </header>
 
   <!-- FLOATING REVEAL BUTTON (Visible when menu bar is hidden, non-fullscreen) -->
-  <button id="btn-reveal-menu" class="reveal-menu-btn hidden" title="Show Menu Bar (Key: H)">
-    ☰ Menu
+  <button id="btn-reveal-menu" class="reveal-menu-btn hidden" title="Show Menu Bar (Key: H)" aria-label="Show Menu Bar">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="21" y2="7"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="17" x2="21" y2="17"></line></svg>
   </button>
 
   <!-- FULLSCREEN READING HUD (Hidden by default; tap center of screen to toggle) -->
@@ -84,10 +70,10 @@
         <span id="fs-hud-page" class="fs-hud-page">01 / 00</span>
       </div>
       <div class="fs-hud-actions">
-        <button id="btn-fs-mode" class="btn btn-small">Strip / Page</button>
+        <button id="btn-fs-mode" class="btn btn-small">Mode</button>
         <button id="btn-fs-random" class="btn btn-small">Random</button>
         <button id="btn-fs-library" class="btn btn-small">Library</button>
-        <button id="btn-fs-exit" class="btn btn-small btn-primary">✕ Exit Full</button>
+        <button id="btn-fs-exit" class="btn btn-small btn-primary">✕ Exit</button>
       </div>
     </div>
   </div>
@@ -97,22 +83,49 @@
     <div class="slider-inner">
       <span class="slider-label">Width: <strong id="custom-width-val">100%</strong></span>
       <input type="range" id="input-custom-width" min="320" max="1800" step="10" value="1000" class="slider-range">
-      <button id="btn-fit-screen-quick" class="btn btn-small">Fit Screen</button>
+      <button id="btn-fit-screen-quick" class="btn btn-small">Fit</button>
       <button id="btn-close-slider" class="icon-btn" title="Close slider">✕</button>
     </div>
   </div>
 
-  <!-- MOBILE OVERFLOW DROPDOWN -->
-  <div id="mobile-menu-dropdown" class="mobile-menu-dropdown hidden">
-    <button id="btn-mobile-fullscreen" class="menu-item hidden">⛶ Full Screen Read</button>
-    <button id="btn-mobile-read-mode" class="menu-item hidden">📖 Mode: Strip → Page</button>
-    <button id="btn-mobile-random" class="menu-item">🎲 Random Title</button>
-    <button id="btn-mobile-collections" class="menu-item">📂 Collections</button>
-    <button id="btn-mobile-edit" class="menu-item hidden">✏️ Edit Page Order</button>
-    <button id="btn-mobile-slider" class="menu-item">📏 Custom Width Slider</button>
-    <button id="btn-mobile-settings" class="menu-item">⚙️ GitHub Settings</button>
-    <button id="btn-mobile-upload" class="menu-item">📁 Upload Files</button>
-    <button id="btn-mobile-hide-bar" class="menu-item">👁️ Hide Menu Bar</button>
+  <!-- EXPAND MENU (Centered Popup Modal on Phone, Anchored Dropdown on Desktop) -->
+  <div id="mobile-menu-dropdown" class="expand-menu-backdrop hidden">
+    <div class="expand-menu-panel" id="expand-menu-panel">
+      <div class="expand-menu-header mobile-only">
+        <span>Menu</span>
+        <button id="btn-close-expand-menu" class="modal-close" aria-label="Close menu">✕</button>
+      </div>
+
+      <div class="expand-menu-list">
+        <button id="btn-github-status" class="menu-item menu-item-status" title="Configure GitHub storage">
+          <span class="status-dot" id="github-dot"></span>
+          <span id="github-status-text">Connect GitHub</span>
+        </button>
+
+        <button id="btn-menu-library" class="menu-item">📚 Open Library</button>
+        <button id="btn-mobile-random" class="menu-item">🎲 Random Title</button>
+        <button id="btn-mobile-collections" class="menu-item">📂 Collections</button>
+        <button id="btn-mobile-upload" class="menu-item">📁 Upload Files</button>
+        <button id="btn-mobile-edit" class="menu-item hidden">✏️ Edit Order</button>
+
+        <div class="menu-width-row" id="menu-width-row">
+          <label for="select-width" class="menu-width-label">Strip Width</label>
+          <select id="select-width" class="select-btn menu-width-select" title="Adjust strip width">
+            <option value="fit-screen" selected>Fit Screen</option>
+            <option value="100%">100% Full</option>
+            <option value="420">420px</option>
+            <option value="600">600px</option>
+            <option value="760">760px</option>
+            <option value="960">960px</option>
+            <option value="1200">1200px</option>
+            <option value="custom">Custom Slider</option>
+          </select>
+        </div>
+
+        <button id="btn-mobile-slider" class="menu-item">📏 Width Slider</button>
+        <button id="btn-mobile-settings" class="menu-item">⚙️ GitHub Settings</button>
+      </div>
+    </div>
   </div>
 
   <!-- HIDDEN MASTER FILE INPUT -->
