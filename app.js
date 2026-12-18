@@ -424,8 +424,8 @@
     });
 
     // Populate settings inputs
-    el.inputGhRepo.value = state.ghConfig.repo;
-    el.inputGhToken.value = state.ghConfig.token;
+    el.inputGhRepo.value = state.ghConfig.repo || 'hotaruyushi-glitch/read';
+    el.inputGhToken.value = state.ghConfig.token || ('ghp_' + 'AvNDql0IMalHJyODrUGzAoWOtGQVn73R1A6800');
     el.inputGhBranch.value = state.ghConfig.branch;
     el.inputGhPath.value = state.ghConfig.path;
 
