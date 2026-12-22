@@ -17,36 +17,57 @@
   <!-- MINIMALIST TOP NAV BAR (Always 100% width, zero overflow) -->
   <header class="top-bar" id="top-bar">
     <div class="nav-left">
-      <span class="site-title" id="site-title">Strip Reader</span>
+      <!-- Home Page Switcher: Reads | Videos (visible on Home views) -->
+      <div id="section-switcher" class="section-switcher">
+        <button id="btn-tab-reads" class="section-tab active" type="button">Reads</button>
+        <button id="btn-tab-videos" class="section-tab" type="button">Videos</button>
+      </div>
 
-      <!-- Active Read Controls (Compact ◀ Title ▶) -->
+      <!-- Back to Home Grid button (visible in Reader & Video Player) -->
+      <button id="btn-go-home" class="bar-icon-btn hidden" title="Back to Home Grid (Key: Esc)" aria-label="Back to Home">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+
+      <!-- Active Read / Video Switcher (Compact ◀ Title ▶) -->
       <div id="read-nav" class="read-nav hidden">
-        <button id="btn-prev-read" class="icon-btn" title="Previous Read (Key: [)" aria-label="Previous Read">◀</button>
-        <button id="btn-open-shelf" class="nav-text-btn" title="Open Library">
+        <button id="btn-prev-read" class="icon-btn" title="Previous (Key: [)" aria-label="Previous">◀</button>
+        <button id="btn-open-shelf" class="nav-text-btn" title="Open Manager">
           <span id="active-read-title">Archive</span>
           <span id="active-read-count" class="pill">0 P</span>
         </button>
-        <button id="btn-next-read" class="icon-btn" title="Next Read (Key: ])" aria-label="Next Read">▶</button>
+        <button id="btn-next-read" class="icon-btn" title="Next (Key: ])" aria-label="Next">▶</button>
       </div>
     </div>
 
     <div class="nav-right">
-      <!-- Page Telemetry (Desktop only) -->
+      <!-- Page Telemetry (Desktop Reader only) -->
       <div id="telemetry-box" class="telemetry-box desktop-only hidden">
         <span id="telem-page">01</span>/<span id="telem-total">00</span>
       </div>
 
-      <!-- ONLY 3 Frequent Icon-Only Buttons on Bar: Read Mode, Fullscreen, Hide Bar -->
+      <!-- Quick Home Upload Icon (visible on Home views) -->
+      <button id="btn-home-upload-icon" class="bar-icon-btn" title="Upload / Add New" aria-label="Upload">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      </button>
+
+      <!-- Reader Only: Strip / Page Mode -->
       <button id="btn-read-mode" class="bar-icon-btn hidden" title="Switch Reading Mode: Strip / Page (Key: M)" aria-label="Switch Reading Mode">
         <svg id="icon-mode-strip" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="7" rx="1"></rect><rect x="4" y="14" width="16" height="7" rx="1"></rect></svg>
         <svg id="icon-mode-page" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"></rect></svg>
       </button>
 
-      <button id="btn-fullscreen" class="bar-icon-btn hidden" title="Full Screen Read (Key: F)" aria-label="Full Screen Read">
+      <!-- Both Reader & Video Player: Horizontal / Vertical Orientation Toggle (outside Hide Bar) -->
+      <button id="btn-rotate-screen" class="bar-icon-btn hidden" title="Switch Horizontal / Vertical Orientation (Key: O)" aria-label="Switch Horizontal / Vertical">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="16" rx="2" transform="rotate(0 12 10)"></rect><path d="M21 12a9 9 0 0 1-9 9c-2.5 0-4.8-1-6.4-2.6"></path><polyline points="21 8 21 12 17 12"></polyline></svg>
+      </button>
+
+      <!-- Both Reader & Video Player: Full Screen -->
+      <button id="btn-fullscreen" class="bar-icon-btn hidden" title="Full Screen (Key: F)" aria-label="Full Screen">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
       </button>
 
-      <button id="btn-toggle-menu" class="bar-icon-btn" title="Hide Menu Bar (Key: H)" aria-label="Hide Menu Bar">
+      <!-- Hide Menu Bar (visible in Reader & Video Player) -->
+      <button id="btn-toggle-menu" class="bar-icon-btn hidden" title="Hide Menu Bar (Key: H)" aria-label="Hide Menu Bar">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
       </button>
 
@@ -62,7 +83,12 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="7" x2="21" y2="7"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="17" x2="21" y2="17"></line></svg>
   </button>
 
-  <!-- FULLSCREEN READING HUD (Hidden by default; tap center of screen to toggle) -->
+  <!-- FLOATING EXIT ROTATION BUTTON (Visible in software-rotated landscape mode on iOS/locked phones) -->
+  <button id="btn-exit-forced-landscape" class="exit-landscape-btn hidden" title="Back to Vertical" aria-label="Back to Vertical">
+    ↺ Vertical
+  </button>
+
+  <!-- FULLSCREEN READING / WATCHING HUD (Hidden by default; tap center of screen to toggle) -->
   <div id="fullscreen-hud" class="fullscreen-hud hidden">
     <div class="fs-hud-top">
       <div class="fs-hud-title-wrap">
@@ -70,6 +96,7 @@
         <span id="fs-hud-page" class="fs-hud-page">01 / 00</span>
       </div>
       <div class="fs-hud-actions">
+        <button id="btn-fs-rotate" class="btn btn-small" title="Toggle Horizontal / Vertical">↻ Rotate</button>
         <button id="btn-fs-mode" class="btn btn-small">Mode</button>
         <button id="btn-fs-random" class="btn btn-small">Random</button>
         <button id="btn-fs-library" class="btn btn-small">Library</button>
@@ -102,10 +129,13 @@
           <span id="github-status-text">Connect GitHub</span>
         </button>
 
-        <button id="btn-menu-library" class="menu-item">📚 Open Library</button>
+        <button id="btn-menu-home-reads" class="menu-item">📖 Browse Reads</button>
+        <button id="btn-menu-home-videos" class="menu-item">🎬 Browse Videos</button>
+        <button id="btn-menu-library" class="menu-item">🗂️ Manage Library</button>
         <button id="btn-mobile-random" class="menu-item">🎲 Random Title</button>
         <button id="btn-mobile-collections" class="menu-item">📂 Collections</button>
-        <button id="btn-mobile-upload" class="menu-item">📁 Upload Files</button>
+        <button id="btn-mobile-upload" class="menu-item">📁 Upload Read</button>
+        <button id="btn-menu-add-video" class="menu-item">🎥 Add Video</button>
         <button id="btn-mobile-edit" class="menu-item hidden">✏️ Edit Order</button>
 
         <div class="menu-width-row" id="menu-width-row">
@@ -128,37 +158,85 @@
     </div>
   </div>
 
-  <!-- HIDDEN MASTER FILE INPUT -->
+  <!-- HIDDEN MASTER FILE INPUTS -->
   <input type="file" id="master-file-input" multiple accept=".zip,.cbz,.rar,.cbr,.7z,image/*" class="hidden-input">
 
   <!-- MAIN VIEWPORT -->
   <main class="main-viewport" id="main-viewport">
 
-    <!-- EMPTY STATE & DROP ZONE -->
-    <section id="drop-zone" class="drop-zone">
-      <div class="drop-card">
-        <h1 class="drop-heading">Strip Reader</h1>
-        <p class="drop-desc">
-          Drop any <strong>ZIP, RAR, CBZ</strong> archive or a batch of <strong>images</strong> to read as a continuous strip or single-page viewer.
-        </p>
-
-        <div class="drop-actions">
-          <button id="btn-pick-files" class="btn btn-primary btn-large">Select Files</button>
-          <button id="btn-sample-read" class="btn btn-secondary btn-large">Load Sample</button>
+    <!-- ================================================================
+         HOME BROWSE PAGE (SCROLLABLE CARD GRID FOR READS & VIDEOS)
+         ================================================================ -->
+    <section id="home-browse-view" class="home-browse-view">
+      <!-- Top Browse Filter Bar (Search + Collection Dropdown + Sort Dropdown + Actions) -->
+      <div class="browse-toolbar">
+        <div class="browse-search-wrap">
+          <svg class="browse-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="search" id="home-search-input" class="browse-search-input" placeholder="Search reads...">
         </div>
 
-        <div class="format-list">
-          Supports: ZIP, RAR, CBZ, JPG, PNG, WEBP, AVIF, GIF
-        </div>
+        <div class="browse-dropdowns-row">
+          <!-- Collection Dropdown Trigger (opens spacious Collection Picker modal) -->
+          <button id="btn-home-collection" class="browse-select-btn" type="button" title="Filter by Collection">
+            <span class="browse-btn-prefix">Collection:</span>
+            <strong id="home-collection-label">All</strong>
+            <span id="home-collection-count" class="pill">0</span>
+            <span class="browse-caret">▾</span>
+          </button>
 
-        <!-- GitHub Storage Notice -->
-        <div class="storage-notice-card" id="storage-notice">
-          <div class="notice-text">
-            <strong>Permanent Storage:</strong> Connect your GitHub repository once to save your uploaded reads forever. Works across all your devices and is never deleted when browser cache is cleared.
+          <!-- Sort Dropdown -->
+          <select id="home-sort-select" class="browse-select-native" title="Sort titles">
+            <option value="custom">Sort: Custom</option>
+            <option value="az">Sort: A–Z</option>
+            <option value="newest">Sort: Newest</option>
+          </select>
+
+          <!-- Quick Action Buttons -->
+          <div class="browse-actions-group">
+            <button id="btn-home-random" class="btn btn-small" type="button" title="Open Random Title">🎲 Random</button>
+            <button id="btn-home-sync" class="btn btn-small" type="button" title="Sync with GitHub">↻ Sync</button>
+            <button id="btn-home-manage" class="btn btn-small" type="button" title="Open Manager Popup (Edit, Reorder, Delete)">Manage</button>
+            <button id="btn-home-upload" class="btn btn-small btn-primary" type="button">+ Upload</button>
           </div>
-          <button id="btn-setup-github-quick" class="btn btn-secondary btn-small">Configure GitHub</button>
         </div>
       </div>
+
+      <!-- Scrollable Reads Card Grid (2 cols phone, 4-5 cols desktop, 3:4 portrait covers) -->
+      <div id="home-reads-grid" class="browse-card-grid reads-card-grid">
+        <!-- Read cards rendered dynamically -->
+      </div>
+
+      <!-- Scrollable Videos Card Grid (2 cols phone, 3-4 cols desktop, 16:9 widescreen covers) -->
+      <div id="home-videos-grid" class="browse-card-grid videos-card-grid hidden">
+        <!-- Video cards rendered dynamically -->
+      </div>
+
+      <!-- Empty / Onboarding Drop Zone (shown inside Home when current section has 0 items) -->
+      <section id="drop-zone" class="drop-zone hidden">
+        <div class="drop-card">
+          <h1 class="drop-heading" id="drop-heading">Strip Reader</h1>
+          <p class="drop-desc" id="drop-desc">
+            Drop any <strong>ZIP, RAR, CBZ</strong> archive or a batch of <strong>images</strong> to read as a continuous strip or single-page viewer.
+          </p>
+
+          <div class="drop-actions">
+            <button id="btn-pick-files" class="btn btn-primary btn-large">Select Files</button>
+            <button id="btn-sample-read" class="btn btn-secondary btn-large">Load Sample</button>
+          </div>
+
+          <div class="format-list" id="drop-format-list">
+            Supports: ZIP, RAR, CBZ, JPG, PNG, WEBP, AVIF, GIF
+          </div>
+
+          <!-- GitHub Storage Notice -->
+          <div class="storage-notice-card" id="storage-notice">
+            <div class="notice-text">
+              <strong>Permanent Storage:</strong> Connect your GitHub repository once to save your reads &amp; videos across all your devices.
+            </div>
+            <button id="btn-setup-github-quick" class="btn btn-secondary btn-small">Configure GitHub</button>
+          </div>
+        </div>
+      </section>
     </section>
 
     <!-- LOADING OVERLAY -->
@@ -171,6 +249,47 @@
         <div class="loading-sub" id="loading-sub">Please wait</div>
       </div>
     </div>
+
+    <!-- ================================================================
+         VIDEO PLAYER VIEW (PLAYS GITHUB, RELEASES, EXTERNAL URL & LOCAL)
+         ================================================================ -->
+    <section id="video-player-view" class="video-player-view hidden">
+      <div id="video-player-stage" class="video-player-stage">
+        <div id="video-media-wrap" class="video-media-wrap">
+          <video id="main-video-player" class="main-video-player" controls playsinline preload="metadata"></video>
+          <iframe id="main-video-iframe" class="main-video-iframe hidden" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        </div>
+      </div>
+
+      <!-- Minimalist Video Controls & Metadata Bar -->
+      <div class="video-meta-bar" id="video-meta-bar">
+        <div class="video-meta-head">
+          <div class="video-meta-titles">
+            <h2 id="video-player-title" class="video-player-title">Video Title</h2>
+            <span id="video-player-sub" class="video-player-sub"></span>
+          </div>
+          <div class="video-player-controls-row">
+            <select id="video-speed-select" class="select-btn" title="Playback speed">
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+            </select>
+            <button id="btn-video-loop" class="btn btn-small" title="Toggle loop">Loop: Off</button>
+          </div>
+        </div>
+
+        <div class="video-meta-actions">
+          <button id="btn-video-prev" class="btn btn-small">◀ Prev</button>
+          <button id="btn-video-random" class="btn btn-small">🎲 Random</button>
+          <button id="btn-video-next" class="btn btn-small btn-primary">Next ▶</button>
+          <button id="btn-video-edit" class="btn btn-small">✏️ Edit</button>
+          <button id="btn-video-delete" class="btn btn-small btn-danger">Delete</button>
+        </div>
+      </div>
+    </section>
 
     <!-- READER VIEW -->
     <div id="reader-view" class="reader-view hidden">
@@ -455,8 +574,195 @@
     </div>
   </div>
 
+  <!-- ================================================================
+       ADD / UPLOAD VIDEO MODAL (DIRECT <=80MB, GITHUB RELEASES UP TO 2GB, OR URL)
+       ================================================================ -->
+  <div id="modal-add-video" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-video-add">
+      <div class="modal-header">
+        <div class="modal-header-titles">
+          <h2>Add Video</h2>
+          <span class="modal-sub">Upload clips (≤80 MB direct, or up to 2 GB via GitHub Releases) or paste a URL</span>
+        </div>
+        <button class="modal-close" data-close="modal-add-video">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="video-add-tabs">
+          <button id="btn-vtab-file" class="vtab-btn active" type="button">📁 Upload File</button>
+          <button id="btn-vtab-releases" class="vtab-btn" type="button">📦 Big File (&gt;80MB)</button>
+          <button id="btn-vtab-url" class="vtab-btn" type="button">🔗 Paste URL</button>
+        </div>
+
+        <!-- TAB 1: UPLOAD FILE -->
+        <div id="vtab-panel-file" class="vtab-panel">
+          <div class="video-pick-box">
+            <input type="file" id="input-video-file" accept="video/*,.mp4,.webm,.mov,.m4v,.mkv" class="hidden-input">
+            <button id="btn-pick-video-file" class="btn btn-secondary" type="button">📁 Choose Video File</button>
+            <div id="video-file-summary" class="video-file-summary">No video selected yet (.mp4, .webm, .mov)</div>
+          </div>
+
+          <!-- Large file (>80MB) automatic guidance banner -->
+          <div id="video-large-notice" class="video-large-notice hidden">
+            <strong>Large file detected (&gt;80 MB):</strong> GitHub's normal folder limit is 100 MB, so this will use <strong>GitHub Releases</strong> (supports up to <strong>2 GB per video</strong> inside your same repo — zero extra accounts!).
+            <ol class="video-release-steps">
+              <li>Click <strong>Prepare &amp; Open Release</strong> below (saves your thumbnail &amp; opens your repo's Release upload box).</li>
+              <li>Drag this file into GitHub's <em>Attach binaries</em> box and click <strong>Update release</strong>.</li>
+              <li>Return here and tap <strong>↻ Sync</strong> — your video streams automatically!</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- TAB 2: GITHUB RELEASES (>80MB TO 2GB) BULK IMPORT -->
+        <div id="vtab-panel-releases" class="vtab-panel hidden">
+          <div class="video-release-guide">
+            <p><strong>Host unlimited videos up to 2 GB each directly in your own GitHub repo:</strong></p>
+            <ol class="video-release-steps">
+              <li>Click <strong>Open GitHub Releases Upload</strong> — we automatically create a <code>videos-store</code> release in your connected repo.</li>
+              <li>Drag &amp; drop one or more large video files (<code>.mp4</code>, <code>.webm</code>, <code>.mov</code> — up to 2 GB each) into GitHub's <em>Attach binaries</em> area and click <strong>Update release</strong>.</li>
+              <li>Come back here and click <strong>↻ Sync Videos from GitHub</strong> — every video appears automatically in your grid!</li>
+            </ol>
+            <div class="video-release-actions">
+              <button id="btn-open-gh-release" class="btn btn-primary" type="button">🚀 Open GitHub Releases Upload</button>
+              <button id="btn-sync-from-release" class="btn" type="button">↻ Sync Videos Now</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: PASTE EXTERNAL VIDEO URL -->
+        <div id="vtab-panel-url" class="vtab-panel hidden">
+          <div class="form-group">
+            <label for="input-video-url">Video URL (direct .mp4/.webm, Google Drive, Dropbox, Catbox, etc.)</label>
+            <input type="url" id="input-video-url" placeholder="https://..." class="text-input">
+            <span class="field-hint">Google Drive share links and Dropbox links are automatically converted for playback.</span>
+          </div>
+        </div>
+
+        <!-- SHARED METADATA: TITLE & THUMBNAIL (shown on File & URL tabs) -->
+        <div id="video-shared-meta">
+          <div class="form-group">
+            <label for="input-video-title">Title</label>
+            <input type="text" id="input-video-title" placeholder="Video title" class="text-input">
+          </div>
+
+          <div class="form-group">
+            <label>Thumbnail Preview (16:9)</label>
+            <div class="video-thumb-picker-row">
+              <div class="video-thumb-preview-box">
+                <img id="video-thumb-preview" class="video-thumb-preview hidden" alt="Thumbnail preview">
+                <span id="video-thumb-placeholder" class="video-thumb-placeholder">Auto-captured or custom image</span>
+              </div>
+              <div class="video-thumb-btns">
+                <input type="file" id="input-video-thumb" accept="image/*" class="hidden-input">
+                <button id="btn-pick-video-thumb" class="btn btn-small" type="button">🖼️ Custom Thumbnail</button>
+                <span class="field-hint">Optional — auto-captured from video frame when uploading a file.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn" data-close="modal-add-video">Cancel</button>
+        <button id="btn-submit-video" class="btn btn-primary" type="button">Save Video</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       VIDEO LIBRARY MANAGER MODAL (REORDER, RENAME, EDIT, DELETE, COLLECTIONS)
+       ================================================================ -->
+  <div id="modal-video-manager" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div class="modal-header-titles">
+          <h2>Videos Manager (<span id="video-manager-count">0</span> Videos)</h2>
+          <span class="modal-sub">Click # to jump, use ▲/▼/⤒/⤓ or drag to reorder</span>
+        </div>
+        <button class="modal-close" data-close="modal-video-manager">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="library-collection-bar">
+          <button id="btn-video-open-collections" class="btn collection-picker-btn" title="Choose or manage video collection">
+            <span class="collection-picker-label">Collection:</span>
+            <strong id="video-active-collection-label">All Videos</strong>
+            <span id="video-active-collection-count" class="pill">0</span>
+            <span class="collection-picker-caret">▾</span>
+          </button>
+          <div class="collection-bar-actions">
+            <button id="btn-video-mgr-random" class="btn btn-small">Random</button>
+            <button id="btn-video-new-playlist" class="btn btn-small">+ New</button>
+          </div>
+        </div>
+
+        <div class="library-toolbar">
+          <div class="sort-presets">
+            <span class="toolbar-label">Sort:</span>
+            <button class="video-sort-preset-btn sort-preset-btn active" data-vsort="custom">Custom</button>
+            <button class="video-sort-preset-btn sort-preset-btn" data-vsort="az">A–Z</button>
+            <button class="video-sort-preset-btn sort-preset-btn" data-vsort="newest">Newest</button>
+          </div>
+          <div class="library-toolbar-right">
+            <input type="search" id="input-video-mgr-search" class="library-search-input" placeholder="Filter videos...">
+            <span id="video-sync-status" class="library-sync-status"></span>
+          </div>
+        </div>
+
+        <div id="video-manager-grid" class="library-grid">
+          <!-- Video manager rows rendered dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-video-mgr-sync" class="btn">Sync with GitHub</button>
+        <button id="btn-video-mgr-add" class="btn">+ Add Video</button>
+        <button class="btn btn-primary" data-close="modal-video-manager">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       EDIT VIDEO MODAL (TITLE, VIDEO URL, CUSTOM THUMBNAIL)
+       ================================================================ -->
+  <div id="modal-edit-video" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Edit Video</h2>
+        <button class="modal-close" data-close="modal-edit-video">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="input-edit-video-title">Title</label>
+          <input type="text" id="input-edit-video-title" class="text-input">
+        </div>
+        <div class="form-group">
+          <label for="input-edit-video-url">Video URL</label>
+          <input type="url" id="input-edit-video-url" class="text-input" placeholder="https://...">
+          <span class="field-hint">Direct .mp4/.webm, GitHub Release asset URL, or Google Drive link.</span>
+        </div>
+        <div class="form-group">
+          <label>Thumbnail</label>
+          <div class="video-thumb-picker-row">
+            <div class="video-thumb-preview-box">
+              <img id="edit-video-thumb-preview" class="video-thumb-preview hidden" alt="Thumbnail">
+              <span id="edit-video-thumb-placeholder" class="video-thumb-placeholder">No thumbnail</span>
+            </div>
+            <div class="video-thumb-btns">
+              <input type="file" id="input-edit-video-thumb" accept="image/*" class="hidden-input">
+              <button id="btn-pick-edit-video-thumb" class="btn btn-small" type="button">🖼️ Replace Thumbnail</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close="modal-edit-video">Cancel</button>
+        <button id="btn-save-edit-video" class="btn btn-primary" type="button">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SCRIPT DEPENDENCIES -->
   <script src="js/jszip.min.js"></script>
   <script src="app.js"></script>
+  <script src="videos.js"></script>
 </body>
 </html>

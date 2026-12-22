@@ -36,6 +36,11 @@
     ghRateLimitUntil: 0,
     ghAdaptiveDelayMs: 260,
 
+    activeSection: localStorage.getItem('sr_active_section') || 'reads', // 'reads' | 'videos'
+    activeView: 'home-reads', // 'home-reads' | 'reader' | 'home-videos' | 'video-player'
+    orientationMode: 'auto', // 'auto' | 'landscape' | 'portrait'
+    playlistModalContext: 'reads', // 'reads' | 'videos'
+
     activeReadIndex: -1,
     currentRead: null,
     readMode: localStorage.getItem('sr_read_mode') || 'strip', // 'strip' | 'page'
@@ -215,6 +220,14 @@
   // DOM Elements
   const el = {
     topBar: document.getElementById('top-bar'),
+    sectionSwitcher: document.getElementById('section-switcher'),
+    btnTabReads: document.getElementById('btn-tab-reads'),
+    btnTabVideos: document.getElementById('btn-tab-videos'),
+    btnGoHome: document.getElementById('btn-go-home'),
+    btnHomeUploadIcon: document.getElementById('btn-home-upload-icon'),
+    btnRotateScreen: document.getElementById('btn-rotate-screen'),
+    btnExitForcedLandscape: document.getElementById('btn-exit-forced-landscape'),
+
     btnGithubStatus: document.getElementById('btn-github-status'),
     githubDot: document.getElementById('github-dot'),
     githubStatusText: document.getElementById('github-status-text'),
@@ -246,12 +259,15 @@
     fullscreenHud: document.getElementById('fullscreen-hud'),
     fsHudTitle: document.getElementById('fs-hud-title'),
     fsHudPage: document.getElementById('fs-hud-page'),
+    btnFsRotate: document.getElementById('btn-fs-rotate'),
     btnFsMode: document.getElementById('btn-fs-mode'),
     btnFsRandom: document.getElementById('btn-fs-random'),
     btnFsLibrary: document.getElementById('btn-fs-library'),
     btnFsExit: document.getElementById('btn-fs-exit'),
 
     // Expand Menu Items (Popup on Phone, Dropdown on Desktop)
+    btnMenuHomeReads: document.getElementById('btn-menu-home-reads'),
+    btnMenuHomeVideos: document.getElementById('btn-menu-home-videos'),
     btnMenuLibrary: document.getElementById('btn-menu-library'),
     btnMobileRandom: document.getElementById('btn-mobile-random'),
     btnMobileCollections: document.getElementById('btn-mobile-collections'),
@@ -260,6 +276,7 @@
     btnMobileSlider: document.getElementById('btn-mobile-slider'),
     btnMobileSettings: document.getElementById('btn-mobile-settings'),
     btnMobileUpload: document.getElementById('btn-mobile-upload'),
+    btnMenuAddVideo: document.getElementById('btn-menu-add-video'),
 
     // Width Slider Bar
     widthSliderBar: document.getElementById('width-slider-bar'),
@@ -270,10 +287,29 @@
 
     masterFileInput: document.getElementById('master-file-input'),
 
+    // Home Browse Page
+    homeBrowseView: document.getElementById('home-browse-view'),
+    homeSearchInput: document.getElementById('home-search-input'),
+    btnHomeCollection: document.getElementById('btn-home-collection'),
+    homeCollectionLabel: document.getElementById('home-collection-label'),
+    homeCollectionCount: document.getElementById('home-collection-count'),
+    homeSortSelect: document.getElementById('home-sort-select'),
+    btnHomeRandom: document.getElementById('btn-home-random'),
+    btnHomeSync: document.getElementById('btn-home-sync'),
+    btnHomeManage: document.getElementById('btn-home-manage'),
+    btnHomeUpload: document.getElementById('btn-home-upload'),
+    homeReadsGrid: document.getElementById('home-reads-grid'),
+    homeVideosGrid: document.getElementById('home-videos-grid'),
+
     dropZone: document.getElementById('drop-zone'),
+    dropHeading: document.getElementById('drop-heading'),
+    dropDesc: document.getElementById('drop-desc'),
+    dropFormatList: document.getElementById('drop-format-list'),
     btnPickFiles: document.getElementById('btn-pick-files'),
     btnSampleRead: document.getElementById('btn-sample-read'),
     btnSetupGithubQuick: document.getElementById('btn-setup-github-quick'),
+
+    videoPlayerView: document.getElementById('video-player-view'),
 
     loadingOverlay: document.getElementById('loading-overlay'),
     loadingText: document.getElementById('loading-text'),
@@ -424,13 +460,21 @@
     });
 
     // Populate settings inputs
-    el.inputGhRepo.value = state.ghConfig.repo || 'hotaruyushi-glitch/read';
-    el.inputGhToken.value = state.ghConfig.token || ('ghp_' + 'AvNDql0IMalHJyODrUGzAoWOtGQVn73R1A6800');
+    el.inputGhRepo.value = state.ghConfig.repo;
+    el.inputGhToken.value = state.ghConfig.token;
     el.inputGhBranch.value = state.ghConfig.branch;
     el.inputGhPath.value = state.ghConfig.path;
 
     // Apply saved or responsive width
     applyWidth(state.stripWidth);
+
+    // Initialize Video module if loaded
+    if (window.VideoApp && typeof window.VideoApp.init === 'function') {
+      window.VideoApp.init();
+    }
+
+    // Always start on the Home Browse Card Grid (Reads or Videos) instead of auto-opening a manga
+    showHomeView(state.activeSection === 'videos' ? 'videos' : 'reads');
 
     // Check if GitHub is already configured
     if (state.ghConfig.repo && state.ghConfig.token) {
@@ -442,9 +486,9 @@
         renderPlaylistTabs();
         updateSortPresetUI();
         updateLibraryUI();
-        const initialIdx = getInitialReadIndex();
-        if (initialIdx >= 0) {
-          loadRead(initialIdx, { restorePage: true });
+        if (state.activeView === 'home-reads') renderHomeReadsGrid();
+        if (window.VideoApp && typeof window.VideoApp.onGitHubConnected === 'function') {
+          window.VideoApp.onGitHubConnected({ silent: true });
         }
         // Silently revalidate in the background
         syncReadsFromGitHub({ silent: true });
@@ -453,6 +497,339 @@
       }
     } else {
       updateGitHubStatusUI(false);
+      if (state.activeView === 'home-reads') renderHomeReadsGrid();
+      if (state.activeView === 'home-videos' && window.VideoApp) window.VideoApp.renderHomeGrid();
+    }
+  }
+
+  // --- HOME BROWSE PAGE & VIEW ROUTER (READS GRID | VIDEOS GRID | READER | VIDEO PLAYER) ---
+  function updateTopBarForView(view) {
+    state.activeView = view;
+    const isHome = view === 'home-reads' || view === 'home-videos';
+    const isReader = view === 'reader';
+    const isVideo = view === 'video-player';
+
+    document.body.classList.toggle('has-active-read', !isHome);
+
+    if (el.sectionSwitcher) el.sectionSwitcher.classList.toggle('hidden', !isHome);
+    if (el.btnTabReads) el.btnTabReads.classList.toggle('active', state.activeSection === 'reads');
+    if (el.btnTabVideos) el.btnTabVideos.classList.toggle('active', state.activeSection === 'videos');
+    if (el.btnGoHome) el.btnGoHome.classList.toggle('hidden', isHome);
+    if (el.readNav) el.readNav.classList.toggle('hidden', isHome);
+    if (el.btnHomeUploadIcon) {
+      el.btnHomeUploadIcon.classList.toggle('hidden', !isHome);
+      el.btnHomeUploadIcon.title = state.activeSection === 'videos' ? 'Add Video' : 'Upload Read';
+    }
+    if (el.telemetryBox) el.telemetryBox.classList.toggle('hidden', !isReader);
+    if (el.btnReadMode) el.btnReadMode.classList.toggle('hidden', !isReader);
+    if (el.btnRotateScreen) el.btnRotateScreen.classList.toggle('hidden', isHome);
+    if (el.btnFullscreen) el.btnFullscreen.classList.toggle('hidden', isHome);
+    if (el.btnToggleMenu) el.btnToggleMenu.classList.toggle('hidden', isHome);
+    if (el.btnMobileEdit) el.btnMobileEdit.classList.toggle('hidden', !isReader);
+
+    if (el.btnFsMode) el.btnFsMode.classList.toggle('hidden', !isReader);
+    if (el.fsHudPage) el.fsHudPage.classList.toggle('hidden', !isReader);
+
+    // Strip width controls only relevant when reading in Strip Mode
+    const showWidthControls = isReader && state.readMode !== 'page';
+    if (el.menuWidthRow) el.menuWidthRow.classList.toggle('hidden', !showWidthControls);
+    if (el.btnMobileSlider) el.btnMobileSlider.classList.toggle('hidden', !showWidthControls);
+  }
+
+  function showHomeView(section = state.activeSection) {
+    const targetSection = section === 'videos' ? 'videos' : 'reads';
+    state.activeSection = targetSection;
+    localStorage.setItem('sr_active_section', targetSection);
+
+    if (state.isFullscreen) exitFullscreenRead();
+    exitForcedLandscape();
+    if (state.menuHidden) toggleMenuBar(false);
+    if (state.isEditing) {
+      state.isEditing = false;
+      state.hasUnsavedChanges = false;
+      if (el.editBar) el.editBar.classList.add('hidden');
+      if (el.editCardsContainer) el.editCardsContainer.classList.add('hidden');
+    }
+    if (window.VideoApp && typeof window.VideoApp.pausePlayback === 'function') {
+      window.VideoApp.pausePlayback();
+    }
+
+    document.body.classList.remove('page-mode-active');
+    if (el.readerView) el.readerView.classList.add('hidden');
+    if (el.videoPlayerView) el.videoPlayerView.classList.add('hidden');
+    if (el.homeBrowseView) el.homeBrowseView.classList.remove('hidden');
+
+    const isVideos = targetSection === 'videos';
+    if (el.homeReadsGrid) el.homeReadsGrid.classList.toggle('hidden', isVideos);
+    if (el.homeVideosGrid) el.homeVideosGrid.classList.toggle('hidden', !isVideos);
+
+    updateTopBarForView(isVideos ? 'home-videos' : 'home-reads');
+
+    if (isVideos) {
+      if (el.homeSearchInput) {
+        el.homeSearchInput.placeholder = 'Search videos...';
+      }
+      if (el.btnHomeUpload) el.btnHomeUpload.textContent = '+ Add Video';
+      if (el.btnHomeManage) el.btnHomeManage.textContent = 'Manage';
+      if (window.VideoApp && typeof window.VideoApp.renderHomeGrid === 'function') {
+        window.VideoApp.renderHomeGrid();
+      }
+    } else {
+      if (el.homeSearchInput) {
+        el.homeSearchInput.placeholder = 'Search reads...';
+        el.homeSearchInput.value = state.librarySearch || '';
+      }
+      if (el.btnHomeUpload) el.btnHomeUpload.textContent = '+ Upload';
+      if (el.btnHomeManage) el.btnHomeManage.textContent = 'Manage';
+      updateHomeToolbarForReads();
+      renderHomeReadsGrid();
+    }
+
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function updateHomeToolbarForReads() {
+    if (state.activeSection !== 'reads') return;
+    if (el.homeSortSelect) el.homeSortSelect.value = state.sortMode || 'custom';
+
+    if (el.homeCollectionLabel && el.homeCollectionCount) {
+      if (!state.activePlaylistId || state.activePlaylistId === 'all') {
+        el.homeCollectionLabel.textContent = 'All Reads';
+        el.homeCollectionCount.textContent = String(state.reads.length);
+      } else {
+        const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+        if (pl) {
+          const count = state.reads.filter(r => Array.isArray(r.playlists) && r.playlists.includes(pl.id)).length;
+          el.homeCollectionLabel.textContent = pl.name;
+          el.homeCollectionCount.textContent = String(count);
+        } else {
+          el.homeCollectionLabel.textContent = 'All Reads';
+          el.homeCollectionCount.textContent = String(state.reads.length);
+        }
+      }
+    }
+  }
+
+  function renderHomeReadsGrid() {
+    if (!el.homeReadsGrid) return;
+    updateHomeToolbarForReads();
+
+    if (state.reads.length === 0) {
+      el.homeReadsGrid.innerHTML = '';
+      if (state.activeSection === 'reads' && el.dropZone) {
+        if (el.dropHeading) el.dropHeading.textContent = 'Strip Reader';
+        if (el.dropDesc) el.dropDesc.innerHTML = 'Drop any <strong>ZIP, RAR, CBZ</strong> archive or a batch of <strong>images</strong> to read as a continuous strip or single-page viewer.';
+        if (el.dropFormatList) el.dropFormatList.textContent = 'Supports: ZIP, RAR, CBZ, JPG, PNG, WEBP, AVIF, GIF';
+        if (el.btnPickFiles) el.btnPickFiles.textContent = 'Select Files';
+        if (el.btnSampleRead) el.btnSampleRead.classList.remove('hidden');
+        el.dropZone.classList.remove('hidden');
+      }
+      return;
+    }
+
+    if (state.activeSection === 'reads' && el.dropZone) {
+      el.dropZone.classList.add('hidden');
+    }
+
+    const visibleReads = getFilteredLibraryReads();
+    el.homeReadsGrid.innerHTML = '';
+
+    if (visibleReads.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'browse-empty-state';
+      empty.textContent = (state.librarySearch || '').trim()
+        ? `No reads match "${state.librarySearch.trim()}".`
+        : 'No reads in this collection yet. Open Manage to assign titles here.';
+      el.homeReadsGrid.appendChild(empty);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    visibleReads.forEach((read) => {
+      const realIdx = state.reads.indexOf(read);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'media-card';
+
+      const firstPage = read.pages && read.pages[0];
+      const thumbUrl = firstPage ? firstPage.url : '';
+      const assignedNames = (read.playlists || [])
+        .map(plId => state.playlists.find(p => p.id === plId)?.name)
+        .filter(Boolean);
+
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'media-card-thumb-wrap';
+
+      if (thumbUrl) {
+        const img = document.createElement('img');
+        img.className = 'media-card-thumb';
+        img.loading = 'lazy';
+        img.alt = read.title;
+        img.src = thumbUrl;
+        img.onerror = async () => {
+          if (state.ghConnected && state.ghConfig.token && read.isGitHub && firstPage && !firstPage._thumbAuthTried) {
+            firstPage._thumbAuthTried = true;
+            try {
+              const cleanPath = (state.ghConfig.path || 'reads').replace(/^\/|\/$/g, '');
+              const rawEndpoint = `/repos/${state.ghConfig.repo}/contents/${ghPath(cleanPath, read.id, firstPage.filename)}`;
+              const res = await fetch(`https://api.github.com${rawEndpoint}`, {
+                headers: {
+                  'Accept': 'application/vnd.github.v3.raw',
+                  'Authorization': `Bearer ${state.ghConfig.token.trim()}`
+                }
+              });
+              if (res.ok) {
+                const ab = await res.arrayBuffer();
+                const blob = new Blob([ab], { type: getMimeType(firstPage.filename) });
+                const authUrl = URL.createObjectURL(blob);
+                firstPage.url = authUrl;
+                img.src = authUrl;
+              }
+            } catch (e) {}
+          }
+        };
+        thumbWrap.appendChild(img);
+      } else {
+        const fb = document.createElement('div');
+        fb.className = 'media-card-thumb-fallback';
+        fb.textContent = '📖';
+        thumbWrap.appendChild(fb);
+      }
+
+      const pageBadge = document.createElement('span');
+      pageBadge.className = 'media-card-badge';
+      pageBadge.textContent = `${read.pages.length} P`;
+      thumbWrap.appendChild(pageBadge);
+
+      if (read.hasMissingPages) {
+        const inc = document.createElement('span');
+        inc.className = 'media-card-badge-left';
+        inc.textContent = 'Incomplete';
+        thumbWrap.appendChild(inc);
+      }
+
+      const body = document.createElement('div');
+      body.className = 'media-card-body';
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'media-card-title';
+      titleEl.textContent = read.title;
+      body.appendChild(titleEl);
+
+      if (assignedNames.length > 0) {
+        const metaEl = document.createElement('div');
+        metaEl.className = 'media-card-meta';
+        metaEl.textContent = assignedNames.join(' • ');
+        body.appendChild(metaEl);
+      }
+
+      card.appendChild(thumbWrap);
+      card.appendChild(body);
+      card.addEventListener('click', () => {
+        loadRead(realIdx, { restorePage: true });
+      });
+
+      fragment.appendChild(card);
+    });
+
+    el.homeReadsGrid.appendChild(fragment);
+  }
+
+  // --- HORIZONTAL / VERTICAL ORIENTATION TOGGLE ENGINE (BOTH READS & VIDEOS) ---
+  function updateOrientationButtonUI() {
+    const isForced = document.body.classList.contains('force-landscape-view');
+    const isLandscape = isForced || state.orientationMode === 'landscape';
+    if (el.btnRotateScreen) {
+      el.btnRotateScreen.classList.toggle('is-active', isLandscape);
+      el.btnRotateScreen.title = isLandscape
+        ? 'Switch to Vertical Orientation (Key: O)'
+        : 'Switch to Horizontal Orientation (Key: O)';
+    }
+    if (el.btnFsRotate) {
+      el.btnFsRotate.textContent = isLandscape ? '↺ Vertical' : '↻ Horizontal';
+    }
+    if (el.btnExitForcedLandscape) {
+      el.btnExitForcedLandscape.classList.toggle('hidden', !isForced);
+    }
+  }
+
+  function exitForcedLandscape() {
+    document.body.classList.remove('force-landscape-view');
+    if (state.orientationMode !== 'auto') {
+      state.orientationMode = 'auto';
+      try {
+        if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+          screen.orientation.unlock();
+        }
+      } catch (e) {}
+    }
+    updateOrientationButtonUI();
+  }
+
+  async function toggleScreenOrientation() {
+    closeMobileDropdown();
+    const isForced = document.body.classList.contains('force-landscape-view');
+    const isCurrentlyLandscape = isForced || state.orientationMode === 'landscape' || window.innerWidth > window.innerHeight;
+    const target = isCurrentlyLandscape ? 'portrait' : 'landscape';
+
+    // Switching back to vertical
+    if (target === 'portrait') {
+      document.body.classList.remove('force-landscape-view');
+      state.orientationMode = 'portrait';
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('portrait-primary');
+        }
+      } catch (e) {
+        try {
+          if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+            screen.orientation.unlock();
+          }
+        } catch (e2) {}
+      }
+      updateOrientationButtonUI();
+      if (state.readMode === 'page' && state.currentRead && state.activeView === 'reader') {
+        setTimeout(() => resetPagePositionToStart(false), 120);
+      }
+      return;
+    }
+
+    // Switching to horizontal (landscape)
+    let nativeLocked = false;
+    if (screen.orientation && typeof screen.orientation.lock === 'function') {
+      try {
+        await screen.orientation.lock('landscape');
+        nativeLocked = true;
+      } catch (e) {
+        // Android Chrome requires fullscreen before screen.orientation.lock() succeeds
+        try {
+          const root = document.documentElement;
+          if (!document.fullscreenElement && root.requestFullscreen) {
+            await root.requestFullscreen({ navigationUI: 'hide' });
+            state.isFullscreen = true;
+            document.body.classList.add('fullscreen-reading');
+            setFullscreenHud(false);
+          }
+          await screen.orientation.lock('landscape');
+          nativeLocked = true;
+        } catch (e2) {
+          nativeLocked = false;
+        }
+      }
+    }
+
+    if (nativeLocked) {
+      document.body.classList.remove('force-landscape-view');
+      state.orientationMode = 'landscape';
+    } else {
+      // Fallback for iOS Safari / orientation-locked phones / desktop: crisp 90-degree software rotation
+      document.body.classList.add('force-landscape-view');
+      state.orientationMode = 'landscape';
+    }
+
+    updateOrientationButtonUI();
+    if (state.readMode === 'page' && state.currentRead && state.activeView === 'reader') {
+      setTimeout(() => resetPagePositionToStart(false), 120);
     }
   }
 
@@ -508,7 +885,7 @@
     }
   }
 
-  // --- TRUE FULL SCREEN READ MODE (HIDES ALL OS & APP BARS, PORTRAIT + LANDSCAPE) ---
+  // --- TRUE FULL SCREEN READ / WATCH MODE (HIDES ALL OS & APP BARS, PORTRAIT + LANDSCAPE) ---
   function setFullscreenHud(show) {
     state.fsHudVisible = !!show;
     if (state.fsHudVisible && state.isFullscreen) {
@@ -522,13 +899,15 @@
 
   async function enterFullscreenRead() {
     closeMobileDropdown();
-    if (!state.currentRead) return;
+    if (state.activeView !== 'reader' && state.activeView !== 'video-player') return;
+    if (state.activeView === 'reader' && !state.currentRead) return;
 
     state.isFullscreen = true;
     document.body.classList.add('fullscreen-reading');
     el.widthSliderBar.classList.add('hidden');
     el.btnRevealMenu.classList.add('hidden');
-    setFullscreenHud(false);
+    // Keep slim Exit/Rotate HUD visible initially in Video fullscreen so mobile/iOS users can always exit or rotate
+    setFullscreenHud(state.activeView === 'video-player');
 
     // Request native OS fullscreen (hides Android/desktop status bar, battery bar, notifications, nav bar)
     try {
@@ -570,7 +949,7 @@
     else enterFullscreenRead();
   }
 
-  // Tap anywhere on strip during fullscreen (without scrolling) to toggle the minimal Exit HUD
+  // Tap anywhere on strip or video stage during fullscreen (without scrolling) to toggle the minimal Exit HUD
   function setupStripFullscreenTap() {
     let startX = 0;
     let startY = 0;
@@ -596,6 +975,15 @@
       if (e.target.closest('button') || e.target.closest('.reader-footer')) return;
       setFullscreenHud(!state.fsHudVisible);
     });
+
+    const videoStage = document.getElementById('video-player-stage');
+    if (videoStage) {
+      videoStage.addEventListener('click', (e) => {
+        if (!state.isFullscreen || state.activeView !== 'video-player') return;
+        if (e.target.closest('button')) return;
+        setFullscreenHud(!state.fsHudVisible);
+      });
+    }
   }
 
   // --- READ MODE ENGINE (STRIP MODE vs SINGLE-PAGE MODE) ---
@@ -802,10 +1190,15 @@
     renderPageModeCurrent();
   }
 
-  function handlePageStageTap(clientX) {
+  function handlePageStageTap(clientX, clientY) {
     if (!state.currentRead || state.readMode !== 'page' || state.pageEndVisible) return;
-    const rect = el.pageReaderStage.getBoundingClientRect();
-    const ratio = (clientX - rect.left) / (rect.width || 1);
+    let ratio;
+    if (document.body.classList.contains('force-landscape-view')) {
+      ratio = (typeof clientY === 'number' ? clientY : 0) / (window.innerHeight || 1);
+    } else {
+      const rect = el.pageReaderStage.getBoundingClientRect();
+      ratio = (clientX - rect.left) / (rect.width || 1);
+    }
 
     if (state.isFullscreen) {
       // In Fullscreen: Left 40% = Prev (-1), Center 20% = Toggle Exit HUD, Right 40% = Next (+1)
@@ -957,11 +1350,12 @@
 
         lastTapTime = now;
         const tapX = touch.clientX;
+        const tapY = touch.clientY;
         // Prevent synthetic mouse click double-firing
         e.preventDefault();
         singleTapTimer = setTimeout(() => {
           singleTapTimer = null;
-          handlePageStageTap(tapX);
+          handlePageStageTap(tapX, tapY);
         }, 210);
       }
     }, { passive: false });
@@ -1002,7 +1396,7 @@
     stage.addEventListener('click', (e) => {
       if (e.target.closest('#page-end-card')) return;
       if (mouseDragged) { mouseDragged = false; return; }
-      handlePageStageTap(e.clientX);
+      handlePageStageTap(e.clientX, e.clientY);
     });
 
     stage.addEventListener('wheel', (e) => {
@@ -1355,24 +1749,26 @@
     scheduleLibrarySync({ immediate: false });
   }
 
-  // Updates the active Collection picker button inside the Library modal
+  // Updates the active Collection picker button inside the Library modal & Home Browse bar
   function renderPlaylistTabs() {
-    if (!el.activeCollectionLabel || !el.activeCollectionCount) return;
-    if (!state.activePlaylistId || state.activePlaylistId === 'all') {
-      el.activeCollectionLabel.textContent = 'All Reads';
-      el.activeCollectionCount.textContent = String(state.reads.length);
-    } else {
-      const pl = state.playlists.find(p => p.id === state.activePlaylistId);
-      if (pl) {
-        const count = state.reads.filter(r => Array.isArray(r.playlists) && r.playlists.includes(pl.id)).length;
-        el.activeCollectionLabel.textContent = pl.name;
-        el.activeCollectionCount.textContent = String(count);
-      } else {
-        state.activePlaylistId = 'all';
+    if (el.activeCollectionLabel && el.activeCollectionCount) {
+      if (!state.activePlaylistId || state.activePlaylistId === 'all') {
         el.activeCollectionLabel.textContent = 'All Reads';
         el.activeCollectionCount.textContent = String(state.reads.length);
+      } else {
+        const pl = state.playlists.find(p => p.id === state.activePlaylistId);
+        if (pl) {
+          const count = state.reads.filter(r => Array.isArray(r.playlists) && r.playlists.includes(pl.id)).length;
+          el.activeCollectionLabel.textContent = pl.name;
+          el.activeCollectionCount.textContent = String(count);
+        } else {
+          state.activePlaylistId = 'all';
+          el.activeCollectionLabel.textContent = 'All Reads';
+          el.activeCollectionCount.textContent = String(state.reads.length);
+        }
       }
     }
+    updateHomeToolbarForReads();
   }
 
   // Dedicated spacious Collections / Playlists Picker Popup Modal
@@ -1442,6 +1838,7 @@
   }
 
   function openPlaylistsPopup() {
+    state.playlistModalContext = 'reads';
     renderPlaylistsPopup();
     openModal(el.modalPlaylists);
   }
@@ -1487,6 +1884,7 @@
   }
 
   function openAssignPlaylistsPopup(readId) {
+    state.playlistModalContext = 'reads';
     state.assignModalReadId = readId;
     renderAssignPlaylistsPopup();
     openModal(el.modalAssignPlaylists);
@@ -1519,9 +1917,12 @@
   }
 
   function updateSortPresetUI() {
-    document.querySelectorAll('.sort-preset-btn').forEach(btn => {
+    document.querySelectorAll('#modal-library .sort-preset-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.sort === state.sortMode);
     });
+    if (state.activeSection === 'reads' && el.homeSortSelect) {
+      el.homeSortSelect.value = state.sortMode || 'custom';
+    }
   }
 
   function applySortPreset(mode) {
@@ -1608,6 +2009,9 @@
       localStorage.setItem('sr_gh_path', state.ghConfig.path.trim() || 'reads');
 
       await syncReadsFromGitHub({ silent: false });
+      if (window.VideoApp && typeof window.VideoApp.onGitHubConnected === 'function') {
+        window.VideoApp.onGitHubConnected({ silent: true });
+      }
       showLoading(false);
     } catch (err) {
       showLoading(false);
@@ -1813,8 +2217,8 @@
       updateLibraryUI();
       setSyncStatusText('✓ Synced', 'synced');
 
-      // Preserve active read if silently revalidating
-      if (silent && previousActiveId) {
+      // Preserve active read if user is currently reading
+      if (state.activeView === 'reader' && previousActiveId) {
         const newIdx = state.reads.findIndex(r => r.id === previousActiveId);
         if (newIdx >= 0) {
           state.activeReadIndex = newIdx;
@@ -1822,13 +2226,14 @@
           updateNavUI();
           return;
         }
+        // Active read was deleted remotely -> return to Home Browse Grid
+        showHomeView('reads');
+        return;
       }
 
-      const initialIdx = getInitialReadIndex();
-      if (initialIdx >= 0) {
-        loadRead(initialIdx, { restorePage: true });
-      } else {
-        showEmptyState();
+      // Otherwise stay on Home Browse Grid (or Video view) and refresh Reads grid
+      if (state.activeView === 'home-reads') {
+        renderHomeReadsGrid();
       }
     } catch (err) {
       setSyncStatusText('⚠ Sync error (Retry)', 'error');
@@ -2590,14 +2995,15 @@
 
     if (state.pageObserver) state.pageObserver.disconnect();
 
-    document.body.classList.add('has-active-read');
-    el.dropZone.classList.add('hidden');
+    if (window.VideoApp && typeof window.VideoApp.pausePlayback === 'function') {
+      window.VideoApp.pausePlayback();
+    }
+    state.activeSection = 'reads';
+    if (el.homeBrowseView) el.homeBrowseView.classList.add('hidden');
+    if (el.videoPlayerView) el.videoPlayerView.classList.add('hidden');
+    if (el.dropZone) el.dropZone.classList.add('hidden');
     el.readerView.classList.remove('hidden');
-    el.readNav.classList.remove('hidden');
-    el.telemetryBox.classList.remove('hidden');
-    if (el.btnMobileEdit) el.btnMobileEdit.classList.remove('hidden');
-    if (el.btnReadMode) el.btnReadMode.classList.remove('hidden');
-    if (el.btnFullscreen) el.btnFullscreen.classList.remove('hidden');
+    updateTopBarForView('reader');
 
     el.activeReadTitle.textContent = read.title;
     el.activeReadCount.textContent = `${read.pages.length} P`;
@@ -2764,16 +3170,7 @@
   }
 
   function showEmptyState() {
-    if (state.isFullscreen) exitFullscreenRead();
-    document.body.classList.remove('has-active-read');
-    document.body.classList.remove('page-mode-active');
-    el.readerView.classList.add('hidden');
-    el.readNav.classList.add('hidden');
-    el.telemetryBox.classList.add('hidden');
-    if (el.btnMobileEdit) el.btnMobileEdit.classList.add('hidden');
-    if (el.btnReadMode) el.btnReadMode.classList.add('hidden');
-    if (el.btnFullscreen) el.btnFullscreen.classList.add('hidden');
-    el.dropZone.classList.remove('hidden');
+    showHomeView('reads');
   }
 
   function updateNavUI() {
@@ -2943,6 +3340,7 @@
 
   // --- LIBRARY MODAL (WITH EFFORTLESS REORDERING, SEARCH, PLAYLISTS & DELETE) ---
   function updateLibraryUI() {
+    renderHomeReadsGrid();
     const visibleReads = getFilteredLibraryReads();
     el.libraryCount.textContent = visibleReads.length;
     el.libraryGrid.innerHTML = '';
@@ -4029,8 +4427,100 @@
 
   // --- EVENT LISTENERS ---
   function setupEventListeners() {
+    // Home Section Switcher (Reads | Videos) & Back-to-Home
+    if (el.btnTabReads) el.btnTabReads.addEventListener('click', () => showHomeView('reads'));
+    if (el.btnTabVideos) el.btnTabVideos.addEventListener('click', () => showHomeView('videos'));
+    if (el.btnGoHome) el.btnGoHome.addEventListener('click', () => showHomeView(state.activeSection));
+    if (el.btnHomeUploadIcon) {
+      el.btnHomeUploadIcon.addEventListener('click', () => {
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.openAddModal();
+        } else {
+          el.masterFileInput.click();
+        }
+      });
+    }
+
+    // Home Browse Toolbar Controls (shared across Reads & Videos sections)
+    if (el.homeSearchInput) {
+      el.homeSearchInput.addEventListener('input', (e) => {
+        const val = e.target.value || '';
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.setSearch(val);
+        } else {
+          state.librarySearch = val;
+          if (el.inputLibrarySearch) el.inputLibrarySearch.value = val;
+          updateLibraryUI();
+        }
+      });
+    }
+    if (el.btnHomeCollection) {
+      el.btnHomeCollection.addEventListener('click', () => {
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.openCollectionsPopup();
+        } else {
+          openPlaylistsPopup();
+        }
+      });
+    }
+    if (el.homeSortSelect) {
+      el.homeSortSelect.addEventListener('change', (e) => {
+        const mode = e.target.value;
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.applySortPreset(mode);
+        } else {
+          applySortPreset(mode);
+        }
+      });
+    }
+    if (el.btnHomeRandom) {
+      el.btnHomeRandom.addEventListener('click', () => {
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.playRandomVideo();
+        } else {
+          loadRandomRead();
+        }
+      });
+    }
+    if (el.btnHomeSync) {
+      el.btnHomeSync.addEventListener('click', () => {
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.syncFromGitHub({ silent: false });
+        } else {
+          syncReadsFromGitHub({ silent: false });
+        }
+      });
+    }
+    if (el.btnHomeManage) {
+      el.btnHomeManage.addEventListener('click', () => {
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.openManagerModal();
+        } else {
+          renderPlaylistTabs();
+          updateSortPresetUI();
+          updateLibraryUI();
+          openModal(el.modalLibrary);
+        }
+      });
+    }
+    if (el.btnHomeUpload) {
+      el.btnHomeUpload.addEventListener('click', () => {
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.openAddModal();
+        } else {
+          el.masterFileInput.click();
+        }
+      });
+    }
+
     // File inputs
-    el.btnPickFiles.addEventListener('click', () => el.masterFileInput.click());
+    el.btnPickFiles.addEventListener('click', () => {
+      if (state.activeSection === 'videos' && window.VideoApp) {
+        window.VideoApp.openAddModal();
+      } else {
+        el.masterFileInput.click();
+      }
+    });
     el.masterFileInput.addEventListener('change', (e) => {
       handleFilesSelected(e.target.files);
       el.masterFileInput.value = '';
@@ -4038,9 +4528,15 @@
 
     el.btnSampleRead.addEventListener('click', loadSampleRead);
 
-    // Read navigation (respects active playlist)
-    el.btnPrevRead.addEventListener('click', loadPrevRead);
-    el.btnNextRead.addEventListener('click', loadNextRead);
+    // Read / Video navigation in Top Bar (respects active section & collection)
+    el.btnPrevRead.addEventListener('click', () => {
+      if (state.activeView === 'video-player' && window.VideoApp) window.VideoApp.playPrevVideo();
+      else loadPrevRead();
+    });
+    el.btnNextRead.addEventListener('click', () => {
+      if (state.activeView === 'video-player' && window.VideoApp) window.VideoApp.playNextVideo();
+      else loadNextRead();
+    });
     el.btnFooterPrev.addEventListener('click', loadPrevRead);
     el.btnFooterNext.addEventListener('click', loadNextRead);
     el.btnFooterTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
@@ -4054,25 +4550,37 @@
       el.btnFooterDelete.addEventListener('click', () => deleteRead(state.activeReadIndex));
     }
 
-    // Read Mode & True Fullscreen controls (top bar icon buttons)
+    // Read Mode, Horizontal/Vertical Orientation & True Fullscreen controls (top bar icon buttons)
     if (el.btnReadMode) el.btnReadMode.addEventListener('click', toggleReadMode);
+    if (el.btnRotateScreen) el.btnRotateScreen.addEventListener('click', toggleScreenOrientation);
+    if (el.btnExitForcedLandscape) el.btnExitForcedLandscape.addEventListener('click', exitForcedLandscape);
     if (el.btnFullscreen) el.btnFullscreen.addEventListener('click', toggleFullscreenRead);
 
     // Fullscreen HUD actions
+    if (el.btnFsRotate) el.btnFsRotate.addEventListener('click', toggleScreenOrientation);
     if (el.btnFsMode) {
       el.btnFsMode.addEventListener('click', () => {
         toggleReadMode();
         setFullscreenHud(false);
       });
     }
-    if (el.btnFsRandom) el.btnFsRandom.addEventListener('click', loadRandomRead);
+    if (el.btnFsRandom) {
+      el.btnFsRandom.addEventListener('click', () => {
+        if (state.activeView === 'video-player' && window.VideoApp) window.VideoApp.playRandomVideo();
+        else loadRandomRead();
+      });
+    }
     if (el.btnFsLibrary) {
       el.btnFsLibrary.addEventListener('click', () => {
         setFullscreenHud(false);
-        renderPlaylistTabs();
-        updateSortPresetUI();
-        updateLibraryUI();
-        openModal(el.modalLibrary);
+        if (state.activeView === 'video-player' && window.VideoApp) {
+          window.VideoApp.openManagerModal();
+        } else {
+          renderPlaylistTabs();
+          updateSortPresetUI();
+          updateLibraryUI();
+          openModal(el.modalLibrary);
+        }
       });
     }
     if (el.btnFsExit) el.btnFsExit.addEventListener('click', () => exitFullscreenRead());
@@ -4106,6 +4614,10 @@
 
     // Library, Collections Popups, Search & Sort Presets
     el.btnOpenShelf.addEventListener('click', () => {
+      if (state.activeView === 'video-player' && window.VideoApp) {
+        window.VideoApp.openManagerModal();
+        return;
+      }
       renderPlaylistTabs();
       updateSortPresetUI();
       updateLibraryUI();
@@ -4122,19 +4634,32 @@
       el.btnNewPlaylist.addEventListener('click', createPlaylist);
     }
     if (el.btnPopupNewPlaylist) {
-      el.btnPopupNewPlaylist.addEventListener('click', createPlaylist);
+      el.btnPopupNewPlaylist.addEventListener('click', () => {
+        if (state.playlistModalContext === 'videos' && window.VideoApp) {
+          window.VideoApp.createPlaylist();
+        } else {
+          createPlaylist();
+        }
+      });
     }
     if (el.btnAssignNewPlaylist) {
       el.btnAssignNewPlaylist.addEventListener('click', () => {
-        const newId = createPlaylist();
-        if (newId && state.assignModalReadId) {
-          toggleReadPlaylist(state.assignModalReadId, newId);
+        if (state.playlistModalContext === 'videos' && window.VideoApp) {
+          window.VideoApp.createAndAssignPlaylist();
+        } else {
+          const newId = createPlaylist();
+          if (newId && state.assignModalReadId) {
+            toggleReadPlaylist(state.assignModalReadId, newId);
+          }
         }
       });
     }
     if (el.inputLibrarySearch) {
       el.inputLibrarySearch.addEventListener('input', (e) => {
         state.librarySearch = e.target.value || '';
+        if (state.activeSection === 'reads' && el.homeSearchInput) {
+          el.homeSearchInput.value = state.librarySearch;
+        }
         updateLibraryUI();
       });
     }
@@ -4145,7 +4670,7 @@
         }
       });
     }
-    document.querySelectorAll('.sort-preset-btn').forEach(btn => {
+    document.querySelectorAll('#modal-library .sort-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => applySortPreset(btn.dataset.sort));
     });
 
@@ -4207,25 +4732,49 @@
     if (el.btnCloseExpandMenu) {
       el.btnCloseExpandMenu.addEventListener('click', closeMobileDropdown);
     }
+    if (el.btnMenuHomeReads) {
+      el.btnMenuHomeReads.addEventListener('click', () => {
+        closeMobileDropdown();
+        showHomeView('reads');
+      });
+    }
+    if (el.btnMenuHomeVideos) {
+      el.btnMenuHomeVideos.addEventListener('click', () => {
+        closeMobileDropdown();
+        showHomeView('videos');
+      });
+    }
     if (el.btnMenuLibrary) {
       el.btnMenuLibrary.addEventListener('click', () => {
         closeMobileDropdown();
-        renderPlaylistTabs();
-        updateSortPresetUI();
-        updateLibraryUI();
-        openModal(el.modalLibrary);
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.openManagerModal();
+        } else {
+          renderPlaylistTabs();
+          updateSortPresetUI();
+          updateLibraryUI();
+          openModal(el.modalLibrary);
+        }
       });
     }
     if (el.btnMobileRandom) {
       el.btnMobileRandom.addEventListener('click', () => {
         closeMobileDropdown();
-        loadRandomRead();
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.playRandomVideo();
+        } else {
+          loadRandomRead();
+        }
       });
     }
     if (el.btnMobileCollections) {
       el.btnMobileCollections.addEventListener('click', () => {
         closeMobileDropdown();
-        openPlaylistsPopup();
+        if (state.activeSection === 'videos' && window.VideoApp) {
+          window.VideoApp.openCollectionsPopup();
+        } else {
+          openPlaylistsPopup();
+        }
       });
     }
     if (el.btnMobileEdit) {
@@ -4250,6 +4799,12 @@
       el.btnMobileUpload.addEventListener('click', () => {
         closeMobileDropdown();
         el.masterFileInput.click();
+      });
+    }
+    if (el.btnMenuAddVideo) {
+      el.btnMenuAddVideo.addEventListener('click', () => {
+        closeMobileDropdown();
+        if (window.VideoApp) window.VideoApp.openAddModal();
       });
     }
 
@@ -4341,13 +4896,31 @@
     // Global keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-      if (e.key === '[') loadPrevRead();
-      if (e.key === ']') loadNextRead();
-      if (e.key === 'h' || e.key === 'H') toggleMenuBar();
-      if (e.key === 'f' || e.key === 'F') toggleFullscreenRead();
-      if (e.key === 'm' || e.key === 'M') toggleReadMode();
-      if (e.key === 'r' || e.key === 'R') loadRandomRead();
-      if (state.readMode === 'page' && state.currentRead && !state.isEditing) {
+      if (e.key === '[') {
+        if (state.activeView === 'video-player' && window.VideoApp) window.VideoApp.playPrevVideo();
+        else if (state.activeView === 'reader') loadPrevRead();
+      }
+      if (e.key === ']') {
+        if (state.activeView === 'video-player' && window.VideoApp) window.VideoApp.playNextVideo();
+        else if (state.activeView === 'reader') loadNextRead();
+      }
+      if ((e.key === 'h' || e.key === 'H') && (state.activeView === 'reader' || state.activeView === 'video-player')) {
+        toggleMenuBar();
+      }
+      if ((e.key === 'f' || e.key === 'F') && (state.activeView === 'reader' || state.activeView === 'video-player')) {
+        toggleFullscreenRead();
+      }
+      if ((e.key === 'o' || e.key === 'O') && (state.activeView === 'reader' || state.activeView === 'video-player')) {
+        toggleScreenOrientation();
+      }
+      if ((e.key === 'm' || e.key === 'M') && state.activeView === 'reader') {
+        toggleReadMode();
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        if (state.activeSection === 'videos' && window.VideoApp) window.VideoApp.playRandomVideo();
+        else loadRandomRead();
+      }
+      if (state.activeView === 'reader' && state.readMode === 'page' && state.currentRead && !state.isEditing) {
         if (e.key === 'ArrowRight' || e.key === ' ') {
           e.preventDefault();
           stepPage(1);
@@ -4357,15 +4930,28 @@
         }
       }
       if (e.key === 'Escape') {
-        if (state.isFullscreen) exitFullscreenRead();
-        closeModal(el.modalAssignPlaylists);
-        closeModal(el.modalPlaylists);
-        closeModal(el.modalSettings);
-        closeModal(el.modalLibrary);
-        closeModal(el.modalReadEditor);
+        if (document.body.classList.contains('force-landscape-view')) {
+          exitForcedLandscape();
+          return;
+        }
+        if (state.isFullscreen) {
+          exitFullscreenRead();
+          return;
+        }
+        const openModals = document.querySelectorAll('.modal-backdrop:not(.hidden)');
+        if (openModals.length > 0) {
+          openModals.forEach(m => closeModal(m));
+          return;
+        }
         closeMobileDropdown();
         el.widthSliderBar.classList.add('hidden');
-        if (state.isEditing) exitEditMode();
+        if (state.isEditing) {
+          exitEditMode();
+          return;
+        }
+        if (state.activeView === 'reader' || state.activeView === 'video-player') {
+          showHomeView(state.activeSection);
+        }
       }
     });
   }
@@ -4373,30 +4959,40 @@
   // --- DROP ZONE ---
   function setupDropZone() {
     const zone = el.dropZone;
-    const card = zone.querySelector('.drop-card');
+    const card = zone ? zone.querySelector('.drop-card') : null;
 
     ['dragenter', 'dragover'].forEach(name => {
       window.addEventListener(name, (e) => {
         e.preventDefault();
-        card.classList.add('drag-over');
+        if (card) card.classList.add('drag-over');
       });
     });
 
     ['dragleave', 'drop'].forEach(name => {
       window.addEventListener(name, (e) => {
         e.preventDefault();
-        card.classList.remove('drag-over');
+        if (card) card.classList.remove('drag-over');
       });
     });
 
     window.addEventListener('drop', (e) => {
       const files = e.dataTransfer.files;
-      if (files && files.length > 0) handleFilesSelected(files);
+      if (!files || files.length === 0) return;
+      const first = files[0];
+      const isVideoDrop = first && (
+        (first.type && first.type.startsWith('video/')) ||
+        /\.(mp4|webm|mov|m4v|mkv|ogv)$/i.test(first.name || '')
+      );
+      if (isVideoDrop && window.VideoApp) {
+        window.VideoApp.handleDroppedVideoFile(first);
+      } else {
+        handleFilesSelected(files);
+      }
     });
   }
 
-  function openModal(modal) { modal.classList.remove('hidden'); }
-  function closeModal(modal) { modal.classList.add('hidden'); }
+  function openModal(modal) { if (modal) modal.classList.remove('hidden'); }
+  function closeModal(modal) { if (modal) modal.classList.add('hidden'); }
 
   function showLoading(show, title = '', percent = 0, sub = '') {
     if (show) {
@@ -4418,6 +5014,28 @@
     }
     if (sub !== null && sub !== undefined) el.loadingSub.textContent = sub;
   }
+
+  // --- SHARED BRIDGE FOR VIDEOS MODULE (videos.js) ---
+  window.__stripBridge = {
+    getState: () => state,
+    getEl: () => el,
+    ghRequest,
+    ghPath,
+    utf8ToBase64,
+    naturalCompare,
+    getErrorMessage,
+    openModal,
+    closeModal,
+    showLoading,
+    updateLoading,
+    showHomeView,
+    updateTopBarForView,
+    enterFullscreenRead,
+    exitFullscreenRead,
+    toggleScreenOrientation,
+    exitForcedLandscape,
+    setPlaylistModalContext: (ctx) => { state.playlistModalContext = ctx; }
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
